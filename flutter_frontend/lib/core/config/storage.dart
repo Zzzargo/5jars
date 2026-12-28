@@ -1,7 +1,12 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SecureStorage {
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final FlutterSecureStorage _storage = const FlutterSecureStorage(
+    // The default data protection keychain needs an app signed by an Apple
+    // development team. This one isn't, so writes fail with error -34018.
+    // The older login keychain works without a team and is encrypted too
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
 
   static const _jwtKey = 'JWT';
   static const _usernameKey = 'USERNAME';
