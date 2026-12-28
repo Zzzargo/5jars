@@ -11,7 +11,6 @@ import java.lang.invoke.MethodHandle;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.NoSuchElementException;
 
 @Component
 @Slf4j
@@ -23,6 +22,11 @@ public class CobolEngine implements SmartLifecycle {
     private static final int COMP3_NUMS_DIGITS = 15;
     private static final int COMP3_NUMS_DECIMALS = 2;
     private static final int COMP3_NUMS_BYTELEN = (COMP3_NUMS_DIGITS + 1) / 2;
+
+    // The standard signals are numbered 1-31 on both Linux and macOS
+    private static final int MAX_SIGNAL = 31;
+    // Intentionally bigger than the C struct sigaction, whose size depends on the OS
+    private static final int SIGACTION_BYTELEN = 256;
 
     private final MethodHandle testStringHandle;
     private final MethodHandle depositHandle;
@@ -41,16 +45,7 @@ public class CobolEngine implements SmartLifecycle {
         // A loader lookup works only with the libraries that were loaded prior to the lookup's creation
         final SymbolLookup loadedLibrariesLookup = SymbolLookup.loaderLookup();
 
-        // Initialize the COBOL runtime. void cob_init(const int, char **)
-        final MemorySegment initMemorySegment = loadedLibrariesLookup.find("cob_init").orElseThrow();
-        final FunctionDescriptor initDescriptor = FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.ADDRESS);
-        final MethodHandle initHandle = linker.downcallHandle(initMemorySegment, initDescriptor);
-        try {
-            initHandle.invokeExact(0, MemorySegment.NULL);
-        } catch (Throwable e) {
-            log.error("Error calling \"cob_init\": {}", e.getMessage());
-            throw new NoSuchElementException("cob_init not found");
-        }
+        this.initCobolRuntime(linker, loadedLibrariesLookup);
 
         // To successfully destroy the CobolEngine instance the launched COBOL runtime needs to be cleaned up
         // void cob_stop_run(int ret_code) exits the program
@@ -69,6 +64,49 @@ public class CobolEngine implements SmartLifecycle {
                 loadedLibrariesLookup.find("COBOL__TEST").orElseThrow(),
                 FunctionDescriptor.ofVoid((ValueLayout.ADDRESS))
         );
+    }
+
+    /**
+     * Initializes the COBOL runtime without letting it keep the signal handlers it installs.
+     * The JVM needs its own ones (e.g. it recovers from some SIGSEGVs), while those of libcob just end the process.
+     */
+    private void initCobolRuntime(final Linker linker, final SymbolLookup cobolLookup) {
+        // void cob_init(const int, char **)
+        final MethodHandle initHandle = linker.downcallHandle(
+                cobolLookup.find("cob_init").orElseThrow(),
+                FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.ADDRESS)
+        );
+        // int sigaction(int signal, const struct sigaction *new, struct sigaction *old). Returns 0 on success
+        final MethodHandle sigactionHandle = linker.downcallHandle(
+                linker.defaultLookup().find("sigaction").orElseThrow(),
+                FunctionDescriptor.of(
+                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+                )
+        );
+
+        try (Arena arena = Arena.ofConfined()) {
+            // Save the JVM's handlers. The index is the signal number
+            final MemorySegment[] jvmHandlers = new MemorySegment[MAX_SIGNAL + 1];
+            for (int signal = 1; signal <= MAX_SIGNAL; signal++) {
+                final MemorySegment handler = arena.allocate(SIGACTION_BYTELEN, 16);
+                final int status = (int) sigactionHandle.invokeExact(signal, MemorySegment.NULL, handler);
+                if (status == 0) {
+                    jvmHandlers[signal] = handler;
+                }
+            }
+
+            initHandle.invokeExact(0, MemorySegment.NULL);
+
+            // Put them back
+            for (int signal = 1; signal <= MAX_SIGNAL; signal++) {
+                if (jvmHandlers[signal] != null) {
+                    // The status is ignored because the OS never allows changing SIGKILL and SIGSTOP
+                    final int _ = (int) sigactionHandle.invokeExact(signal, jvmHandlers[signal], MemorySegment.NULL);
+                }
+            }
+        } catch (Throwable e) {
+            throw new IllegalStateException("Couldn't initialize the COBOL runtime", e);
+        }
     }
 
     private void loadKernel(final String configuredDir) {
