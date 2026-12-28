@@ -79,6 +79,8 @@ OR (my preference) use the `EnvFile` plugin by Borys Pierov in IntelliJ Idea
 
 The API listens on `http://localhost:8080`.
 
+> When running from an IDE instead of Gradle, add `--enable-native-access=ALL-UNNAMED` to the VM options. Java needs it to call the COBOL kernel: without it you get a warning now, and a future Java release will block the call.
+
 #### 4. The Frontend
 
 From `flutter_frontend`:
