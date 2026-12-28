@@ -3,7 +3,7 @@ import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jar_card.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jars_grid.dart';
 import 'package:five_jars_ultra/shared/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 
 @Preview(group: "Dashboard > Jars", name: "Jar Cards + Empty Grid")

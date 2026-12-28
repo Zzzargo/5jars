@@ -1,5 +1,5 @@
 import 'package:five_jars_ultra/shared/palette.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Branding extends StatelessWidget {
   final Color? fillColor;

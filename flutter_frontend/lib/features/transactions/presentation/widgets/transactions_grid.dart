@@ -1,6 +1,6 @@
 import 'package:five_jars_ultra/features/transactions/models/transaction_model.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/widgets/transaction_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TransactionsGrid extends StatelessWidget {
   final List<TransactionModel> transactions;

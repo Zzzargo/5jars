@@ -1,5 +1,5 @@
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});

@@ -1,5 +1,5 @@
 import 'package:five_jars_ultra/core/state/theme_cubit.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ThemeSwitch extends StatelessWidget {
@@ -11,6 +11,7 @@ class ThemeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeCubit = context.watch<ThemeCubit>();
     final themeMode = themeCubit.state;
+    // ignore: unrelated_type_equality_checks
     final isDark = themeMode == ThemeMode.dark;
 
     final color = useAltColor

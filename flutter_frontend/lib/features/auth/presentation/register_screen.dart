@@ -3,7 +3,7 @@ import 'package:five_jars_ultra/shared/adaptive_screen.dart';
 import 'package:five_jars_ultra/shared/widgets/branding.dart';
 import 'package:five_jars_ultra/shared/widgets/branding_background.dart';
 import 'package:five_jars_ultra/shared/widgets/theme_switch.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});

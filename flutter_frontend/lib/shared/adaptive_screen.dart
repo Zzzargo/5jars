@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Base class for application screens, providing adaptive layout capabilities
 class AdaptiveScreen extends StatelessWidget {
