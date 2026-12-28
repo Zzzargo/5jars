@@ -14,7 +14,7 @@ import 'package:five_jars_ultra/features/dashboard/data/users_client.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/data/transactions_client.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';

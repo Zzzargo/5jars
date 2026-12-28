@@ -2,7 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/features/transactions/models/transaction_model.dart';
 import 'package:five_jars_ultra/features/transactions/models/transaction_type.dart';
 import 'package:five_jars_ultra/shared/palette.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 class TransactionCard extends StatelessWidget {

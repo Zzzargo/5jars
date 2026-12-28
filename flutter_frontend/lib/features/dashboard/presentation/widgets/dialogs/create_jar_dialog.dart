@@ -3,7 +3,7 @@ import 'package:five_jars_ultra/features/dashboard/dtos/create_jar_request.dart'
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/form_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/input_fields/coefficient_field.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/input_fields/form_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CreateJarDialog extends StatefulWidget {
   const CreateJarDialog({super.key});

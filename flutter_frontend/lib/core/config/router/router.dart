@@ -20,7 +20,7 @@ import 'package:five_jars_ultra/features/transactions/presentation/manager/trans
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_state.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/transactions_screen.dart';
 import 'package:five_jars_ultra/shared/splash_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 

@@ -1,5 +1,5 @@
 import 'package:five_jars_ultra/core/config/router/routes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SidebarDestination {
   final String label;

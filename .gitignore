@@ -3,3 +3,4 @@
 .*secret*.yml
 build/
 .idea
+CLAUDE.md

@@ -1,104 +1,121 @@
 # Five Jars Ultra
 
-Money management app based on the five jars method.
+Money management app inspired by the Jewish method. Split your income across jars, each taking its own percentage, then deposit, withdraw and keep track of every transaction.
 
 ## Tech Stack
 
 - Frontend: Flutter. A cross-platform UI framework in Dart that allows to build beautiful and responsive apps for mobile, web, and desktop from a single codebase
 - Backend API: Spring Boot, the Holy Grail. A mature Java framework that simplifies building production-ready applications with a vast ecosystem of libraries.
 - Database: PostgreSQL. A powerful open-source relational database known for its reliability and feature set.
-- COBOL microservice. This is the star of the show. A microservice written in COBOL, running on OpenCobol, and containerized with Docker. I just wanted to prove that it's possible to integrate legacy technologies into modern architectures.
-
+- COBOL kernel. This is the star of the show. Money math written in COBOL, compiled with GnuCOBOL into a shared library and called directly from the JVM through Java's Foreign Function & Memory API. I just wanted to prove that it's possible to integrate legacy technologies into modern architectures. Deposits already run on it; withdrawals and income distribution are still done in Java.
 
 ## Project Structure
 
 ```text
 .
 ├── backend
-│   ├── cobol_microservice
-│   └── spring_api
+│   ├── cobol_land       # COBOL sources, built with CMake
+│   └── spring_server    # REST API
 ├── flutter_frontend
 └── infrastructure
-		├── db
-		└── k8s
+    ├── db               # migrations, seeds, optional Docker Compose file
+    └── k8s
 ```
 
 ## Setup Options
 
-### Option A: Kubernetes Dev Environment (recommended)
+### Option A: Local, without containers (recommended)
 
-Follow [infrastructure/k8s/README.md](./infrastructure/k8s/README.md).
+You need JDK 25, CMake, GnuCOBOL (`cobc` and `libcob`), PostgreSQL 18+ and Flutter 3.47+.
 
-Quick start:
+#### 1. The Database
 
-```bash
-cd infrastructure/k8s/dev
-./setup.sh ./.secrets.yml
+Have PostgreSQL running at `localhost:5432` and create the user and database:
+
+```sql
+CREATE ROLE fivejars_db_user LOGIN PASSWORD '<your_password>';
+CREATE DATABASE five_jars_db OWNER fivejars_db_user;
 ```
 
-This starts:
-- Namespace `fivejars`
-- CloudNativePG Postgres cluster
-- Backend deployment, service, and HPA
-- Network policies and metrics-server
+The tables are created by Flyway when the backend starts.
 
-### Option B: Manually deploy each component of the tech stack
+> If you'd rather not install PostgreSQL, there is a Docker Compose file for it. See [infrastructure/db/README.md](./infrastructure/db/README.md).
 
-#### The Database
-Follow [infrastructure/db/README.md](./infrastructure/db/README.md) to start the database, reachable at `localhost:5432` after running the container
+#### 2. The COBOL Kernel
 
-Quick start:
+From the root of the project:
 
 ```bash
-cd infrastructure/db
-docker compose up -d
+cmake -S backend/cobol_land -B backend/cobol_land/build
+cmake --build backend/cobol_land/build
 ```
 
-#### The Backend API
+> On macOS the library is built as `.dylib`, while the backend looks for `.so`. A symlink helps:
+>
+> ```bash
+> ln -s libfivejars_cobol_kernel.dylib backend/cobol_land/build/libfivejars_cobol_kernel.so
+> ```
+>
+> If Java can't find a Homebrew-installed `libcob`, also run `export JAVA_TOOL_OPTIONS=-Djava.library.path=/opt/homebrew/lib`.
 
-Ensure PostgreSQL is running, then run from `backend/spring_api`:
+#### 3. The Backend API
 
-```bash
-./gradlew bootRun
-```
-
-> Note: the runner needs the environment to have some variables defined to connect with the database and choose an active profile. A `.env` file is recommended to be had in the root of the project with the following content:
+Create a `.env` file in the root of the project:
 
 ```env
+SPRING_PROFILES_ACTIVE=dev
 DB_URL=jdbc:postgresql://localhost:5432/five_jars_db
 POSTGRES_DB=five_jars_db
 POSTGRES_USER=fivejars_db_user
 POSTGRES_PASSWORD=<your_password>
-LOAD_SEEDS=true/false
-JWT_SECRET_KEY=<your_jwt_secret_key>
+JWT_SECRET_KEY=<base64_key_of_at_least_32_bytes>
 JWT_EXPIRATION=<jwt_expiration_in_ms>
 ```
 
-## Environment Notes
+`openssl rand -base64 32` generates a suitable JWT key. The `dev` profile also loads the seeds from `infrastructure/db/seeds`.
 
-There are two secret configs in this project:
+Spring doesn't read `.env` by itself, so export the variables first. From `backend/spring_server`:
 
-- Root `.env` file:
-	- Mainly for standalone/local workflows.
-- Kubernetes Secret file:
-	- Used by k8s deployment.
-	- Expected keys include `username`, `password`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET_KEY`, and `JWT_EXPIRATION`.
-    - More on that at [infrastructure/k8s/README.md](./infrastructure/k8s/README.md#define-secrets).
+```bash
+set -a; source ../../.env; set +a
+./gradlew bootRun
+```
+
+The API listens on `http://localhost:8080`.
+
+#### 4. The Frontend
+
+From `flutter_frontend`:
+
+```bash
+flutter pub get
+flutter run --dart-define-from-file=config/dev.json
+```
+
+### Option B: Kubernetes Dev Environment (on hold)
+
+> This setup is not maintained at the moment and won't work as is: its scripts and the backend Dockerfile still use the old `backend/spring_api` path, and the image doesn't include the COBOL kernel.
+
+See [infrastructure/k8s/README.md](./infrastructure/k8s/README.md). It has its own secrets file, [described there](./infrastructure/k8s/README.md#define-secrets).
 
 Do not commit real secrets :)
 
 ## Useful Commands
 
-Kubernetes status:
+Backend tests, from `backend/spring_server`. They need the COBOL kernel, the environment variables and a running database:
 
 ```bash
-kubectl get pods -n fivejars
-kubectl get svc -n fivejars
-kubectl get hpa -n fivejars
+./gradlew test
 ```
 
-Backend health through NodePort:
+Frontend static analysis, from `flutter_frontend`:
 
 ```bash
-curl http://localhost:30080/actuator/health
+flutter analyze
+```
+
+Backend health:
+
+```bash
+curl http://localhost:8080/actuator/health
 ```

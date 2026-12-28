@@ -9,7 +9,7 @@ import 'package:five_jars_ultra/features/transactions/presentation/manager/trans
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_view.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/widgets/transactions_more_indicator.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class TransactionsScreen extends StatefulWidget {

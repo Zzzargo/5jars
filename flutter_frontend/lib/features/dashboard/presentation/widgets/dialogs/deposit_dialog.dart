@@ -3,7 +3,7 @@ import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/form_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/input_fields/amount_field.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/input_fields/form_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DepositDialog extends StatefulWidget {
   const DepositDialog({super.key});
