@@ -11,16 +11,22 @@ import java.lang.invoke.MethodHandle;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.NoSuchElementException;
 
 @Component
 @Slf4j
 public class CobolEngine implements SmartLifecycle {
+    private static final String KERNEL_LIB_NAME = "fivejars_cobol_kernel";
+
     // All COBOL PICs used for money are S9(13)V99 =>
     //      15 digits + 1 sign = 16 / 2 = 8 bytes for a number in COMP-3 format
     private static final int COMP3_NUMS_DIGITS = 15;
     private static final int COMP3_NUMS_DECIMALS = 2;
     private static final int COMP3_NUMS_BYTELEN = (COMP3_NUMS_DIGITS + 1) / 2;
+
+    // The standard signals are numbered 1-31 on both Linux and macOS
+    private static final int MAX_SIGNAL = 31;
+    // Intentionally bigger than the C struct sigaction, whose size depends on the OS
+    private static final int SIGACTION_BYTELEN = 256;
 
     private final MethodHandle testStringHandle;
     private final MethodHandle depositHandle;
@@ -31,24 +37,15 @@ public class CobolEngine implements SmartLifecycle {
     private boolean isRunning = false;
     private final MethodHandle cleanupHandle;
 
-    public CobolEngine(@Value("${app.cobol.kernel-path}") String cobolKernelPath) {
+    public CobolEngine(@Value("${app.cobol.kernel-dir}") String cobolKernelDir) {
         final Linker linker = Linker.nativeLinker();
 
-        this.loadLibraries(cobolKernelPath);
+        this.loadKernel(cobolKernelDir);
 
         // A loader lookup works only with the libraries that were loaded prior to the lookup's creation
         final SymbolLookup loadedLibrariesLookup = SymbolLookup.loaderLookup();
 
-        // Initialize the COBOL runtime. void cob_init(const int, char **)
-        final MemorySegment initMemorySegment = loadedLibrariesLookup.find("cob_init").orElseThrow();
-        final FunctionDescriptor initDescriptor = FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.ADDRESS);
-        final MethodHandle initHandle = linker.downcallHandle(initMemorySegment, initDescriptor);
-        try {
-            initHandle.invokeExact(0, MemorySegment.NULL);
-        } catch (Throwable e) {
-            log.error("Error calling \"cob_init\": {}", e.getMessage());
-            throw new NoSuchElementException("cob_init not found");
-        }
+        this.initCobolRuntime(linker, loadedLibrariesLookup);
 
         // To successfully destroy the CobolEngine instance the launched COBOL runtime needs to be cleaned up
         // void cob_stop_run(int ret_code) exits the program
@@ -69,31 +66,72 @@ public class CobolEngine implements SmartLifecycle {
         );
     }
 
-    private void loadLibraries(final String cobolKernelPath) {
-        // Load the cobol runtime library. The loadLibrary method searches in common system library paths
-        System.loadLibrary("cob");
+    /**
+     * Initializes the COBOL runtime without letting it keep the signal handlers it installs.
+     * The JVM needs its own ones (e.g. it recovers from some SIGSEGVs), while those of libcob just end the process.
+     */
+    private void initCobolRuntime(final Linker linker, final SymbolLookup cobolLookup) {
+        // void cob_init(const int, char **)
+        final MethodHandle initHandle = linker.downcallHandle(
+                cobolLookup.find("cob_init").orElseThrow(),
+                FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.ADDRESS)
+        );
+        // int sigaction(int signal, const struct sigaction *new, struct sigaction *old). Returns 0 on success
+        final MethodHandle sigactionHandle = linker.downcallHandle(
+                linker.defaultLookup().find("sigaction").orElseThrow(),
+                FunctionDescriptor.of(
+                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+                )
+        );
 
-        // Load the custom shared library
-        if (cobolKernelPath == null || cobolKernelPath.isBlank()) {
-            log.warn("COBOL kernel path was not injected via app config. Searching for env var...");
-            String kernelLibPathEnv = System.getenv("COBOL_KERNEL_PATH");
-
-            if (kernelLibPathEnv != null && !kernelLibPathEnv.isBlank()) {
-                Path p = Path.of(kernelLibPathEnv);
-                if (Files.exists(p)) {
-                    System.load(p.toAbsolutePath().toString());
-                    log.info("COBOL kernel library loaded from env var path: {}", p.toAbsolutePath());
-                } else {
-                    throw new RuntimeException("COBOL kernel library at " + p.toAbsolutePath() + "doesn't exist");
+        try (Arena arena = Arena.ofConfined()) {
+            // Save the JVM's handlers. The index is the signal number
+            final MemorySegment[] jvmHandlers = new MemorySegment[MAX_SIGNAL + 1];
+            for (int signal = 1; signal <= MAX_SIGNAL; signal++) {
+                final MemorySegment handler = arena.allocate(SIGACTION_BYTELEN, 16);
+                final int status = (int) sigactionHandle.invokeExact(signal, MemorySegment.NULL, handler);
+                if (status == 0) {
+                    jvmHandlers[signal] = handler;
                 }
-            } else {
-                throw new NullPointerException("COBOL kernel path not found neither in env vars");
             }
-        } else {
-            Path p = Path.of(cobolKernelPath).toAbsolutePath();
-            System.load(p.toString());
-            log.info("COBOL kernel library loaded from app property path: {}", p);
+
+            initHandle.invokeExact(0, MemorySegment.NULL);
+
+            // Put them back
+            for (int signal = 1; signal <= MAX_SIGNAL; signal++) {
+                if (jvmHandlers[signal] != null) {
+                    // The status is ignored because the OS never allows changing SIGKILL and SIGSTOP
+                    final int _ = (int) sigactionHandle.invokeExact(signal, jvmHandlers[signal], MemorySegment.NULL);
+                }
+            }
+        } catch (Throwable e) {
+            throw new IllegalStateException("Couldn't initialize the COBOL runtime", e);
         }
+    }
+
+    private void loadKernel(final String configuredDir) {
+        String kernelDir = configuredDir;
+
+        if (kernelDir == null || kernelDir.isBlank()) {
+            log.warn("COBOL kernel directory was not injected via app config. Searching for env var...");
+            kernelDir = System.getenv("COBOL_KERNEL_DIR");
+        }
+        if (kernelDir == null || kernelDir.isBlank()) {
+            throw new IllegalStateException("COBOL kernel directory not found in the app config or env vars");
+        }
+
+        // The file name depends on the OS: lib<name>.so on Linux, lib<name>.dylib on macOS
+        final Path kernelPath = Path.of(kernelDir)
+                .resolve(System.mapLibraryName(KERNEL_LIB_NAME))
+                .toAbsolutePath()
+                .normalize();
+        if (!Files.exists(kernelPath)) {
+            throw new IllegalStateException("COBOL kernel library at " + kernelPath + " doesn't exist");
+        }
+
+        // The kernel is linked against libcob, so the OS loads the COBOL runtime along with it
+        System.load(kernelPath.toString());
+        log.info("COBOL kernel library loaded from {}", kernelPath);
     }
 
     @Override

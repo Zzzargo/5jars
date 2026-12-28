@@ -50,13 +50,7 @@ cmake -S backend/cobol_land -B backend/cobol_land/build
 cmake --build backend/cobol_land/build
 ```
 
-> On macOS the library is built as `.dylib`, while the backend looks for `.so`. A symlink helps:
->
-> ```bash
-> ln -s libfivejars_cobol_kernel.dylib backend/cobol_land/build/libfivejars_cobol_kernel.so
-> ```
->
-> If Java can't find a Homebrew-installed `libcob`, also run `export JAVA_TOOL_OPTIONS=-Djava.library.path=/opt/homebrew/lib`.
+The backend looks in `backend/cobol_land/build` and picks the right file for your OS (`.so` on Linux, `.dylib` on macOS).
 
 #### 3. The Backend API
 
@@ -72,7 +66,7 @@ JWT_SECRET_KEY=<base64_key_of_at_least_32_bytes>
 JWT_EXPIRATION=<jwt_expiration_in_ms>
 ```
 
-`openssl rand -base64 32` generates a suitable JWT key. The `dev` profile also loads the seeds from `infrastructure/db/seeds`.
+`openssl rand -base64 64` generates a suitable JWT key. The `dev` profile also loads the seeds from `infrastructure/db/seeds`.
 
 Spring doesn't read `.env` by itself, so export the variables first. From `backend/spring_server`:
 
@@ -81,7 +75,11 @@ set -a; source ../../.env; set +a
 ./gradlew bootRun
 ```
 
+OR (my preference) use the `EnvFile` plugin by Borys Pierov in IntelliJ Idea
+
 The API listens on `http://localhost:8080`.
+
+> When running from an IDE instead of Gradle, add `--enable-native-access=ALL-UNNAMED` to the VM options. Java needs it to call the COBOL kernel: without it you get a warning now, and a future Java release will block the call.
 
 #### 4. The Frontend
 
@@ -91,6 +89,8 @@ From `flutter_frontend`:
 flutter pub get
 flutter run --dart-define-from-file=config/dev.json
 ```
+
+There are also configs for VSCode Flutter extension(`flutter_frontend/config`), that allow to choose between run types. I use those
 
 ### Option B: Kubernetes Dev Environment (on hold)
 
