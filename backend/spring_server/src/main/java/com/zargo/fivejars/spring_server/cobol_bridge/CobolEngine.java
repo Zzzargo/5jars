@@ -16,6 +16,8 @@ import java.util.NoSuchElementException;
 @Component
 @Slf4j
 public class CobolEngine implements SmartLifecycle {
+    private static final String KERNEL_LIB_NAME = "fivejars_cobol_kernel";
+
     // All COBOL PICs used for money are S9(13)V99 =>
     //      15 digits + 1 sign = 16 / 2 = 8 bytes for a number in COMP-3 format
     private static final int COMP3_NUMS_DIGITS = 15;
@@ -31,10 +33,10 @@ public class CobolEngine implements SmartLifecycle {
     private boolean isRunning = false;
     private final MethodHandle cleanupHandle;
 
-    public CobolEngine(@Value("${app.cobol.kernel-path}") String cobolKernelPath) {
+    public CobolEngine(@Value("${app.cobol.kernel-dir}") String cobolKernelDir) {
         final Linker linker = Linker.nativeLinker();
 
-        this.loadLibraries(cobolKernelPath);
+        this.loadKernel(cobolKernelDir);
 
         // A loader lookup works only with the libraries that were loaded prior to the lookup's creation
         final SymbolLookup loadedLibrariesLookup = SymbolLookup.loaderLookup();
@@ -69,31 +71,29 @@ public class CobolEngine implements SmartLifecycle {
         );
     }
 
-    private void loadLibraries(final String cobolKernelPath) {
-        // Load the cobol runtime library. The loadLibrary method searches in common system library paths
-        System.loadLibrary("cob");
+    private void loadKernel(final String configuredDir) {
+        String kernelDir = configuredDir;
 
-        // Load the custom shared library
-        if (cobolKernelPath == null || cobolKernelPath.isBlank()) {
-            log.warn("COBOL kernel path was not injected via app config. Searching for env var...");
-            String kernelLibPathEnv = System.getenv("COBOL_KERNEL_PATH");
-
-            if (kernelLibPathEnv != null && !kernelLibPathEnv.isBlank()) {
-                Path p = Path.of(kernelLibPathEnv);
-                if (Files.exists(p)) {
-                    System.load(p.toAbsolutePath().toString());
-                    log.info("COBOL kernel library loaded from env var path: {}", p.toAbsolutePath());
-                } else {
-                    throw new RuntimeException("COBOL kernel library at " + p.toAbsolutePath() + "doesn't exist");
-                }
-            } else {
-                throw new NullPointerException("COBOL kernel path not found neither in env vars");
-            }
-        } else {
-            Path p = Path.of(cobolKernelPath).toAbsolutePath();
-            System.load(p.toString());
-            log.info("COBOL kernel library loaded from app property path: {}", p);
+        if (kernelDir == null || kernelDir.isBlank()) {
+            log.warn("COBOL kernel directory was not injected via app config. Searching for env var...");
+            kernelDir = System.getenv("COBOL_KERNEL_DIR");
         }
+        if (kernelDir == null || kernelDir.isBlank()) {
+            throw new IllegalStateException("COBOL kernel directory not found in the app config or env vars");
+        }
+
+        // The file name depends on the OS: lib<name>.so on Linux, lib<name>.dylib on macOS
+        final Path kernelPath = Path.of(kernelDir)
+                .resolve(System.mapLibraryName(KERNEL_LIB_NAME))
+                .toAbsolutePath()
+                .normalize();
+        if (!Files.exists(kernelPath)) {
+            throw new IllegalStateException("COBOL kernel library at " + kernelPath + " doesn't exist");
+        }
+
+        // The kernel is linked against libcob, so the OS loads the COBOL runtime along with it
+        System.load(kernelPath.toString());
+        log.info("COBOL kernel library loaded from {}", kernelPath);
     }
 
     @Override

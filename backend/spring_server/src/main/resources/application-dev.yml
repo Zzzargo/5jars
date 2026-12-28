@@ -21,7 +21,7 @@ spring:
 
 app:
   cobol:
-    kernel-path: ${COBOL_KERNEL_PATH:../cobol_land/build/libfivejars_cobol_kernel.so}
+    kernel-dir: ${COBOL_KERNEL_DIR:../cobol_land/build}
 
   cors:
     allowed-origins:

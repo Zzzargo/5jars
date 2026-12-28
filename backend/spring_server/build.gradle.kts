@@ -55,8 +55,8 @@ tasks.withType<Test> {
 
     // Prevent libcob from playing too much with the sigsegv
     environment("COB_SET_SIGNAL", "N")
-    environment("COBOL_KERNEL_PATH", project.layout.projectDirectory
-        .file("../cobol_land/build//libfivejars_cobol_kernel.so").asFile.absolutePath)
+    environment("COBOL_KERNEL_DIR", project.layout.projectDirectory
+        .dir("../cobol_land/build").asFile.absolutePath)
 
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
@@ -65,8 +65,8 @@ tasks.named<BootRun>("bootRun") {
     // Prevent libcob from playing too much with the sigsegv
     environment("COB_SET_SIGNAL", "N")
     // This is a fallback. The variable should also be in application-dev.yml
-    environment("COBOL_KERNEL_PATH", project.layout.projectDirectory
-        .file("../cobol_land/build//libfivejars_cobol_kernel.so").asFile.absolutePath)
+    environment("COBOL_KERNEL_DIR", project.layout.projectDirectory
+        .dir("../cobol_land/build").asFile.absolutePath)
 
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
