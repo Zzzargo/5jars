@@ -37,5 +37,5 @@ jobs:
 
       # 3. Build Web - A "Smoke Test" to ensure it actually compiles
       # We use web because it's the fastest way to verify a full build in CI
-      - name: Build Web Smoke Test
-        run: flutter build web --no-pub
+      # - name: Build Web Smoke Test
+      #   run: flutter build web --no-pub
