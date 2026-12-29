@@ -1,14 +1,17 @@
--- 2 accounts for the test user
-INSERT INTO jars (owner_id, name, coefficient, balance)
+-- 2 jars for the test user
+-- The IDs are fixed so that running this file again doesn't add the jars twice
+INSERT INTO jars (id, owner_id, name, coefficient, balance)
 VALUES (
+        '5a1f0c52-7f0e-4b7e-9d63-2f1c8e4b7a01',
         '67b6a5b7-a527-479d-81fd-8e5c11b025d8',
         'Savings',
-        50.00,
+        0.50,
         1500.00
     ),
     (
+        '5a1f0c52-7f0e-4b7e-9d63-2f1c8e4b7a02',
         '67b6a5b7-a527-479d-81fd-8e5c11b025d8',
         'Food',
-        50.00,
+        0.50,
         300.00
-    ) on conflict do nothing;
+    ) ON CONFLICT (id) DO NOTHING;
