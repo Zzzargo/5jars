@@ -4,6 +4,7 @@ import com.zargo.fivejars.spring_server.features.authentication.dtos.AuthRespons
 import com.zargo.fivejars.spring_server.features.authentication.dtos.LoginRequest;
 import com.zargo.fivejars.spring_server.features.authentication.dtos.RegisterRequest;
 import com.zargo.fivejars.spring_server.features.authentication.services.AuthService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +17,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody final RegisterRequest registerRequest) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody final RegisterRequest registerRequest) {
         AuthResponse response = authService.register(registerRequest);
 
         return ResponseEntity
