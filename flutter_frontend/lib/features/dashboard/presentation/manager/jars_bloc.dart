@@ -28,6 +28,7 @@ class JarsBloc extends Bloc<JarsEvent, JarsState> {
     });
 
     on<NewJarRequested>((event, emit) async {
+      final previousState = state;
       List<JarModel> currentJars = [];
       if (state is JarsLoadSuccess) {
         currentJars = (state as JarsLoadSuccess).jars;
@@ -42,7 +43,9 @@ class JarsBloc extends Bloc<JarsEvent, JarsState> {
           final updatedJars = List<JarModel>.from(currentJars)..add(s.data);
           emit(JarsLoadSuccess(updatedJars));
         case ResourceError e:
-          emit(JarsLoadFailure(e.message));
+          // Keep showing the jars, a rejected one is not a loading failure
+          emit(previousState);
+          notificationService.showError(e.message);
       }
     });
 
