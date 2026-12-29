@@ -18,6 +18,7 @@ class RegisterForm extends StatefulWidget {
 
 class _RegisterFormState extends State<RegisterForm> {
   final TextEditingController _nicknameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
@@ -31,6 +32,7 @@ class _RegisterFormState extends State<RegisterForm> {
   @override
   void dispose() {
     _nicknameController.dispose();
+    _emailController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -44,6 +46,7 @@ class _RegisterFormState extends State<RegisterForm> {
       context.read<RegisterBloc>().add(
         RegisterSubmitted(
           nickname: _nicknameController.text.trim(),
+          email: _emailController.text.trim(),
           username: _usernameController.text.trim(),
           password: _passwordController.text,
         ),
@@ -126,6 +129,33 @@ class _RegisterFormState extends State<RegisterForm> {
                       }
                       if (value.trim().length < 2) {
                         return 'Nickname must be at least 2 characters long';
+                      }
+                      return null;
+                    },
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                    controller: _emailController,
+                    enabled: !isLoading,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: const Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter your email';
+                      }
+                      // Only catches typos, the backend does the real check
+                      if (!RegExp(
+                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                      ).hasMatch(value.trim())) {
+                        return 'Please enter a valid email';
                       }
                       return null;
                     },

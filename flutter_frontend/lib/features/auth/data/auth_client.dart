@@ -30,11 +30,15 @@ class AuthClient {
   }
 
   Future<Resource<({String token, UserModel user})>> register({
+    required String nickname,
+    required String email,
     required String username,
     required String password,
   }) async {
     return _handleAuthRequest(
       () => _apiClient.post('/auth/register', {
+        'nickname': nickname,
+        'email': email,
         'username': username,
         'password': password,
       }),
@@ -60,11 +64,13 @@ class AuthClient {
       ));
     } on ApiException catch (e) {
       return switch (e.statusCode) {
+        // The backend explains what is wrong with the input or already taken
+        HttpStatus.badRequest => ResourceError(e.message),
         HttpStatus.unauthorized => const ResourceError(
           "Invalid username or password.",
         ),
         HttpStatus.forbidden => const ResourceError("Nonono. Bad cat!"),
-        HttpStatus.conflict => const ResourceError("Username already taken."),
+        HttpStatus.conflict => ResourceError(e.message),
         HttpStatus.internalServerError => const ResourceError("Server error."),
         _ => const ResourceError("An unknown error occurred."),
       };

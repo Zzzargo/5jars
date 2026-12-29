@@ -121,8 +121,8 @@ class DashboardScreen extends StatelessWidget {
 
   Widget _buildHeader(BuildContext context, {required bool isDesktop}) {
     final state = context.watch<AuthSessionBloc>().state;
-    final String? uname = switch (state) {
-      AuthSessionAuthenticated(:final user) => user.username,
+    final String? nickname = switch (state) {
+      AuthSessionAuthenticated(:final user) => user.nickname,
       _ => null,
     };
 
@@ -141,7 +141,7 @@ class DashboardScreen extends StatelessWidget {
                   style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16),
                 ),
                 Text(
-                  uname ?? 'Unknown User',
+                  nickname ?? 'Unknown User',
                   style: TextStyle(
                     color: cs.primary,
                     fontSize: 28,
