@@ -117,7 +117,7 @@ public class JarsService {
         }
 
         Jar jar = jarsRepository.findByIdAndOwnerId(jarId, user.getId()).orElseThrow(
-                () -> new ResourceNotFoundException("Jar with invalid ID")
+                () -> new ResourceNotFoundException("Jar not found")
         );
 
         BigDecimal newBalance = cobolEngine.deposit(jar.getBalance(), amount);
@@ -147,7 +147,7 @@ public class JarsService {
         }
 
         Jar jar = jarsRepository.findByIdAndOwnerId(accId, user.getId()).orElseThrow(
-                () -> new ResourceNotFoundException("Jar with invalid ID")
+                () -> new ResourceNotFoundException("Jar not found")
         );
 
         if (jar.getBalance().compareTo(amount) < 0) {

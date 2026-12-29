@@ -120,7 +120,7 @@ public class JarsServiceTest {
             BusinessLogicException ex = assertThrows(BusinessLogicException.class, () ->
                     jarsService.withdraw(testJarId, testUser, request));
 
-            assertEquals("Business Logic Exception: Not enough balance", ex.getMessage());
+            assertEquals("Not enough balance", ex.getMessage());
             verify(transactionsRepository, never()).save(any());
         }
 
