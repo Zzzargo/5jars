@@ -33,9 +33,10 @@ public class Jar {
     @Setter
     private String description;
 
-    @DecimalMin("0.00")
-    @DecimalMax("100.00")
-    @Column(precision = 5, scale = 2, nullable = false)
+    // A fraction, not a percentage: 0.1250 means 12.5%
+    @DecimalMin("0")
+    @DecimalMax("1")
+    @Column(precision = 5, scale = 4, nullable = false)
     @Setter
     private BigDecimal coefficient;
 

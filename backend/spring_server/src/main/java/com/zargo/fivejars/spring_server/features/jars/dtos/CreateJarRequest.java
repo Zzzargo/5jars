@@ -12,7 +12,8 @@ public record CreateJarRequest(
         String description,
 
         @NotNull(message = "Coefficient is required")
-        @DecimalMin(value = "0.00", message = "Coefficient cannot be negative")
-        @DecimalMax(value = "100.00", message = "Coefficient cannot exceed 100%")
+        @DecimalMin(value = "0", message = "Coefficient cannot be negative")
+        @DecimalMax(value = "1", message = "Coefficient cannot exceed 100%")
+        @Digits(integer = 1, fraction = 4, message = "Coefficient can have at most 2 decimals as a percentage")
         BigDecimal coefficient
 ) {}
