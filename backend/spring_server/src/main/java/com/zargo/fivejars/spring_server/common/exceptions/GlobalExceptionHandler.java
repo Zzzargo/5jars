@@ -17,10 +17,11 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestControllerAdvice
 /// This is the base exception handler for anything that goes wrong at any of the controllers or deeper
+/// Exception messages are shown to the user, so the exception type goes only to the logs
 public class GlobalExceptionHandler {
     @ExceptionHandler(exception = ResourceNotFoundException.class)
     public ProblemDetail handleNotFound(final ResourceNotFoundException e) {
-        log.warn(e.getMessage());
+        logWarning(e);
 
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
         pd.setTitle("Resource Not Found");
@@ -30,7 +31,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(UniqueConstraintViolationException.class)
     public ProblemDetail handleUniqueConstraintViolation(final UniqueConstraintViolationException e) {
-        log.warn(e.getMessage());
+        logWarning(e);
 
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         pd.setTitle("Unique Constraint Violation");
@@ -40,7 +41,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessLogicException.class)
     public ProblemDetail handleBusinessLogicException(final BusinessLogicException e) {
-        log.warn(e.getMessage());
+        logWarning(e);
 
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
         pd.setTitle("Business Logic Exception");
@@ -66,7 +67,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ProblemDetail handleInvalidCredentials(final InvalidCredentialsException e) {
-        log.warn(e.getMessage());
+        logWarning(e);
 
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
         pd.setTitle("Invalid Credentials");
@@ -86,7 +87,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidTokenException.class)
     public ProblemDetail handleInvalidJwt(final InvalidTokenException e) {
-        log.warn(e.getMessage());
+        logWarning(e);
 
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
         pd.setTitle("Authentication Failed");
@@ -105,5 +106,9 @@ public class GlobalExceptionHandler {
         pd.setTitle("Server Error");
         pd.setProperty("timestamp", Instant.now());
         return pd;
+    }
+
+    private static void logWarning(final Exception e) {
+        log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
     }
 }

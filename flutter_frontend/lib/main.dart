@@ -7,6 +7,7 @@ import 'package:five_jars_ultra/core/state/theme_cubit.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_bloc.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_event.dart';
 import 'package:five_jars_ultra/shared/app_theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -41,7 +42,26 @@ void main() async {
   // Ensure portrait orientation
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-  // Ensure minimum window size
+  if (_isDesktop) {
+    await _setUpWindow();
+  }
+
+  runApp(const App());
+}
+
+/// Whether this is a desktop app. A browser reports the OS it runs on as its
+/// target platform, so the web has to be excluded explicitly
+bool get _isDesktop =>
+    !kIsWeb &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.linux ||
+      TargetPlatform.macOS ||
+      TargetPlatform.windows => true,
+      _ => false,
+    };
+
+/// Sets the initial and minimum window size. Works only on desktop
+Future<void> _setUpWindow() async {
   await windowManager.ensureInitialized();
 
   const options = WindowOptions(
@@ -55,8 +75,6 @@ void main() async {
     await windowManager.show();
     await windowManager.focus();
   });
-
-  runApp(const App());
 }
 
 class App extends StatelessWidget {
