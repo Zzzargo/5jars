@@ -24,6 +24,13 @@ public final class User implements UserDetails {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
+    // The name shown in the UI
+    @Column(nullable = false, length = 50)
+    private String nickname;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
     @Column(name = "password_hash", nullable = false, length = 60)
     private String passwordHash;
 

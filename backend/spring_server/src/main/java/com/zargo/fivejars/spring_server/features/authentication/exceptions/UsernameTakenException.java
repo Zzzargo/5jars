@@ -4,6 +4,6 @@ import com.zargo.fivejars.spring_server.common.exceptions.UniqueConstraintViolat
 
 public class UsernameTakenException extends UniqueConstraintViolationException {
     public UsernameTakenException(final String username) {
-        super("Username " + username + " is already taken");
+        super("This username is already taken");
     }
 }

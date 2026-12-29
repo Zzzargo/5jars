@@ -66,7 +66,7 @@ JWT_SECRET_KEY=<base64_key_of_at_least_32_bytes>
 JWT_EXPIRATION=<jwt_expiration_in_ms>
 ```
 
-`openssl rand -base64 64` generates a suitable JWT key. The `dev` profile also loads the seeds from `infrastructure/db/seeds`.
+`openssl rand -base64 64` generates a suitable JWT key. The `dev` profile also loads the seeds from `infrastructure/db/seeds`: a user with 2 jars, username `test1` and password `fivejars123`.
 
 Spring doesn't read `.env` by itself, so export the variables first. From `backend/spring_server`:
 

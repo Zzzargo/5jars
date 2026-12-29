@@ -18,6 +18,8 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     emit(RegisterLoading());
 
     final authResult = await _authClient.register(
+      nickname: event.nickname,
+      email: event.email,
       username: event.username,
       password: event.password,
     );

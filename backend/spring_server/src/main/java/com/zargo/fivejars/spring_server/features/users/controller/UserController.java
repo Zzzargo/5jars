@@ -23,7 +23,7 @@ public class UserController {
     @PreAuthorize("#username == authentication.principal.username")
     public UserResponse getUser(@PathVariable final String username) {
         var user = userService.getUserByUsername(username);
-        return new UserResponse(user.getId(), user.getUsername(), user.getCreatedAt());
+        return UserResponse.from(user);
     }
 
     @GetMapping("/me")
@@ -33,6 +33,6 @@ public class UserController {
         User currentUser = (User) authentication.getPrincipal();
         assert currentUser != null;  // Same here
 
-        return new UserResponse(currentUser.getId(), currentUser.getUsername(), currentUser.getCreatedAt());
+        return UserResponse.from(currentUser);
     }
 }
