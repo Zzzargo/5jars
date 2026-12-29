@@ -164,8 +164,11 @@ public class CobolEngine implements SmartLifecycle {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    // COBOL calls
+    // libcob can't handle simultaneous calls: they corrupt each other's results or crash the JVM. Any method that calls
+    // COBOL must be synchronized, so that only one of them runs at a time
 
-    public BigDecimal deposit(final BigDecimal balance, final BigDecimal amount) throws RuntimeException {
+    public synchronized BigDecimal deposit(final BigDecimal balance, final BigDecimal amount) throws RuntimeException {
         if (balance == null || amount == null) {
             throw new NullPointerException("Balance or amount is null");
         }
@@ -190,7 +193,7 @@ public class CobolEngine implements SmartLifecycle {
         }
     }
 
-    public String checkString() {
+    public synchronized String checkString() {
         try (Arena arena = Arena.ofConfined()) {
             // A non null-terminated string of max 20 alphanumerics
             MemorySegment resultSeg = arena.allocateFrom(ValueLayout.JAVA_BYTE, new byte[20]);

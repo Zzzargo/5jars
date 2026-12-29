@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -66,6 +67,21 @@ public class CobolEngineTest {
                         expectedResult, actualResult, balance, amount));
 
         assertEquals(2, actualResult.scale(), "Result scale must strictly equal 2 decimal places");
+    }
+
+    // Without the engine's lock this test gets wrong results or crashes the whole JVM
+    @Test
+    @DisplayName("Should calculate simultaneous deposits correctly")
+    void shouldHandleSimultaneousDeposits() {
+        long wrongResults = IntStream.range(0, 50_000).parallel()
+                .filter(i -> {
+                    BigDecimal balance = BigDecimal.valueOf(i, 2);
+                    BigDecimal amount = BigDecimal.valueOf(2L * i, 2);
+                    return engine.deposit(balance, amount).compareTo(balance.add(amount)) != 0;
+                })
+                .count();
+
+        assertEquals(0, wrongResults);
     }
 
     @Test
