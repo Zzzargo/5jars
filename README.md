@@ -90,6 +90,8 @@ flutter pub get
 flutter run --dart-define-from-file=config/dev.json
 ```
 
+Add `-d chrome` for the web version or, for example, `-d macos` for the desktop one. The `dev` profile of the backend accepts web requests from any `localhost` port.
+
 There are also configs for VSCode Flutter extension(`flutter_frontend/config`), that allow to choose between run types. I use those
 
 ### Option B: Kubernetes Dev Environment (on hold)

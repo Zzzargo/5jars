@@ -63,7 +63,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(allowedOrigins); // Injected from project properties file (application.yml)
+        // Patterns, because plain origins do not support the port wildcard used in dev
+        configuration.setAllowedOriginPatterns(allowedOrigins); // Injected from project properties file (application.yml)
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
         configuration.setAllowCredentials(true);

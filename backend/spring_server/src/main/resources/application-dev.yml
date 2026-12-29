@@ -24,10 +24,9 @@ app:
     kernel-dir: ${COBOL_KERNEL_DIR:../cobol_land/build}
 
   cors:
-    allowed-origins:
-      - "http://localhost:*"  # Any app on the host machine
-      - "http://127.0.0.1:*"
-      - "http://10.0.2.2:*"  # Standard for Android emulators
+    # Comma-separated, because @Value can't read YAML lists
+    # localhost and 127.0.0.1: any app on the host machine, 10.0.2.2: Android emulators
+    allowed-origins: "http://localhost:*,http://127.0.0.1:*,http://10.0.2.2:*"
   security:
     jwt:
       secret-key: ${JWT_SECRET_KEY}
