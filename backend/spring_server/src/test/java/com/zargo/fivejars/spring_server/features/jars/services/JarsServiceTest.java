@@ -3,13 +3,14 @@ package com.zargo.fivejars.spring_server.features.jars.services;
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
-import com.zargo.fivejars.spring_server.features.jars.dtos.CreateJarRequest;
+import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.jars.repository.JarsRepository;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
 import com.zargo.fivejars.spring_server.features.transactions.repository.TransactionsRepository;
 import com.zargo.fivejars.spring_server.features.users.models.User;
+import com.zargo.fivejars.spring_server.features.users.repository.UserRepository;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +37,8 @@ public class JarsServiceTest {
     private JarsRepository jarsRepository;
     @Mock
     private TransactionsRepository transactionsRepository;
+    @Mock
+    private UserRepository userRepository;
 
     private CobolEngine cobolEngine;
     private JarsService jarsService;
@@ -47,7 +50,7 @@ public class JarsServiceTest {
     @BeforeEach
     void setUp() {
         this.cobolEngine = new CobolEngine("");
-        this.jarsService = new JarsService(jarsRepository, transactionsRepository, cobolEngine);
+        this.jarsService = new JarsService(jarsRepository, transactionsRepository, userRepository, cobolEngine);
 
         this.testUser = User.builder().id(UUID.randomUUID()).username("alex").build();
         this.testJarId = UUID.randomUUID();
@@ -69,7 +72,7 @@ public class JarsServiceTest {
         @DisplayName("Create: Should count the new jar towards the 100% limit")
         void createShouldRejectCoefficientsOverOne() {
             when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar));
-            CreateJarRequest request = new CreateJarRequest("Fun", null, new BigDecimal("0.5001"));
+            JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5001"));
 
             assertThrows(BusinessLogicException.class, () -> jarsService.createJar(request, testUser));
 
@@ -81,9 +84,63 @@ public class JarsServiceTest {
         void createShouldAllowExactlyOne() {
             when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar));
             when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-            CreateJarRequest request = new CreateJarRequest("Fun", null, new BigDecimal("0.5"));
+            JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5"));
 
             assertEquals("Fun", jarsService.createJar(request, testUser).getName());
+        }
+    }
+
+    @Nested
+    @DisplayName("Jar Editing")
+    class UpdateJarTests {
+        // The test jar takes 50%, the other one is set by each test
+        private void mockJars(String otherCoefficient) {
+            Jar other = Jar.builder().id(UUID.randomUUID()).coefficient(new BigDecimal(otherCoefficient)).build();
+            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId()))
+                    .thenReturn(Optional.of(testJar));
+            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar, other));
+        }
+
+        @ParameterizedTest(name = "Update: 0.50 -> {1} next to {0} should be allowed")
+        @CsvSource({
+                "0.40, 0.60",  // Reaches exactly 100%
+                "0.40, 0.10",
+                "0.51, 0.50",  // Already over 100%, unchanged
+                "0.70, 0.40",  // Already over 100%, lowered but still over
+        })
+        void updateShouldChangeTheJar(String otherCoefficient, BigDecimal newCoefficient) {
+            mockJars(otherCoefficient);
+            when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Jar result = jarsService.updateJar(testJarId, testUser, new JarRequest("Trips", "Sea", newCoefficient));
+
+            assertEquals("Trips", result.getName());
+            assertEquals("Sea", result.getDescription());
+            assertEquals(newCoefficient, result.getCoefficient());
+            assertEquals(new BigDecimal("200.00"), result.getBalance());
+        }
+
+        @Test
+        @DisplayName("Update: Should reject raising the total over 100%")
+        void updateShouldRejectCoefficientsOverOne() {
+            mockJars("0.40");
+            JarRequest request = new JarRequest("Trips", null, new BigDecimal("0.6001"));
+
+            assertThrows(BusinessLogicException.class, () -> jarsService.updateJar(testJarId, testUser, request));
+
+            assertEquals("Savings", testJar.getName());
+            verify(jarsRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Update: Jar not found or wrong owner (BOLA) must throw ResourceNotFoundException")
+        void updateShouldThrowWhenJarNotFoundOrWrongOwner() {
+            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId())).thenReturn(Optional.empty());
+            JarRequest request = new JarRequest("Trips", null, BigDecimal.ZERO);
+
+            assertThrows(ResourceNotFoundException.class, () -> jarsService.updateJar(testJarId, testUser, request));
+
+            verify(jarsRepository, never()).save(any());
         }
     }
 

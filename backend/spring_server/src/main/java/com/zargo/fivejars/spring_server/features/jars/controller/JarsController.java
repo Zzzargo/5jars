@@ -1,6 +1,6 @@
 package com.zargo.fivejars.spring_server.features.jars.controller;
 
-import com.zargo.fivejars.spring_server.features.jars.dtos.CreateJarRequest;
+import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarResponse;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
@@ -40,7 +40,7 @@ public class JarsController {
 
     @PostMapping
     public ResponseEntity<JarResponse> createJar(
-            @Valid @RequestBody CreateJarRequest request,
+            @Valid @RequestBody JarRequest request,
             @AuthenticationPrincipal User currentUser
     ) {
         final Jar newJar = jarsService.createJar(request, currentUser);
@@ -48,6 +48,17 @@ public class JarsController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(Jar.toResponse(newJar));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<JarResponse> updateJar(
+            @PathVariable UUID id,
+            @Valid @RequestBody JarRequest request,
+            @AuthenticationPrincipal User currentUser
+    ) {
+        Jar jar = jarsService.updateJar(id, currentUser, request);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(Jar.toResponse(jar));
     }
 
     @PostMapping("/income")

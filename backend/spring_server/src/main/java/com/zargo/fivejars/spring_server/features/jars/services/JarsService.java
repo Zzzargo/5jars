@@ -3,7 +3,7 @@ package com.zargo.fivejars.spring_server.features.jars.services;
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
-import com.zargo.fivejars.spring_server.features.jars.dtos.CreateJarRequest;
+import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
@@ -11,6 +11,7 @@ import com.zargo.fivejars.spring_server.features.transactions.models.Transaction
 import com.zargo.fivejars.spring_server.features.jars.repository.JarsRepository;
 import com.zargo.fivejars.spring_server.features.transactions.repository.TransactionsRepository;
 import com.zargo.fivejars.spring_server.features.users.models.User;
+import com.zargo.fivejars.spring_server.features.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ import java.util.UUID;
 public class JarsService {
     private final JarsRepository jarsRepository;
     private final TransactionsRepository transactionsRepository;
+    private final UserRepository userRepository;
     private final CobolEngine cobolEngine;
 
     public List<Jar> getJars(final UUID ownerId) {
@@ -39,11 +41,13 @@ public class JarsService {
     }
 
     @Transactional
-    public Jar createJar(final CreateJarRequest request, final User owner) {
+    public Jar createJar(final JarRequest request, final User owner) {
         log.info(
                 "Creating new jar '{}' for user '{}' with coefficient {}",
                 request.name(), owner.getUsername(), request.coefficient()
         );
+
+        userRepository.findWithLockById(owner.getId());
 
         // Validate coefficients sum
         List<Jar> currentJars = jarsRepository.findAllByOwnerId(owner.getId());
@@ -64,6 +68,33 @@ public class JarsService {
                 .balance(BigDecimal.ZERO)
                 .createdAt(Instant.now())
                 .build();
+
+        return jarsRepository.save(jar);
+    }
+
+    @Transactional
+    public Jar updateJar(final UUID jarId, final User user, final JarRequest request) {
+        userRepository.findWithLockById(user.getId());
+
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(jarId, user.getId()).orElseThrow(
+                () -> new ResourceNotFoundException("Jar not found")
+        );
+
+        // Validate coefficients sum, with the new coefficient instead of the current one
+        BigDecimal totalCoeff = jarsRepository.findAllByOwnerId(user.getId()).stream()
+                .filter(other -> !other.getId().equals(jarId))
+                .map(Jar::getCoefficient)
+                .reduce(request.coefficient(), BigDecimal::add);
+
+        // Jars already over 100% can still be renamed or lowered
+        boolean isRaised = request.coefficient().compareTo(jar.getCoefficient()) > 0;
+        if (isRaised && totalCoeff.compareTo(BigDecimal.ONE) > 0) {
+            throw new BusinessLogicException("Jar coefficients must not sum up to more than 100%");
+        }
+
+        jar.setName(request.name());
+        jar.setDescription(request.description());
+        jar.setCoefficient(request.coefficient());
 
         return jarsRepository.save(jar);
     }
