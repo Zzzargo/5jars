@@ -19,7 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -45,9 +49,9 @@ public class JarsService {
         List<Jar> currentJars = jarsRepository.findAllByOwnerId(owner.getId());
         BigDecimal totalCoeff = currentJars.stream()
                 .map(Jar::getCoefficient)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(request.coefficient(), BigDecimal::add);
 
-        if (totalCoeff.compareTo(new BigDecimal("1")) > 0) {
+        if (totalCoeff.compareTo(BigDecimal.ONE) > 0) {
             throw new BusinessLogicException("Jar coefficients must not sum up to more than 100%");
         }
 
@@ -72,7 +76,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't distribute a negative income");
         }
 
-        List<Jar> jars = jarsRepository.findAllByOwnerId(user.getId());
+        List<Jar> jars = jarsRepository.findAllWithLockByOwnerIdOrderById(user.getId());
 
         // Validate coefficients sum
         BigDecimal totalCoeff = jars.stream()
@@ -85,10 +89,10 @@ public class JarsService {
 
         UUID correlationId = UUID.randomUUID(); // Same correlation ID for all transactions
 
+        final Map<Jar, BigDecimal> shares = splitIncome(totalAmount, jars);
+
         for (Jar jar : jars) {
-            // AmountToAdd = Total * Coefficient
-            BigDecimal share = totalAmount.multiply(jar.getCoefficient())
-                    .setScale(2, RoundingMode.HALF_UP);
+            BigDecimal share = shares.get(jar);
             jar.setBalance(jar.getBalance().add(share));
 
             // Save the transaction
@@ -108,6 +112,26 @@ public class JarsService {
         return jarsRepository.saveAll(jars);
     }
 
+    /**
+     * Splits the income by coefficient (share = total * coefficient). The shares always add up to the total:
+     * they are rounded down to whole cents and the jar with the biggest coefficient gets the leftover ones.
+     */
+    private Map<Jar, BigDecimal> splitIncome(final BigDecimal totalAmount, final List<Jar> jars) {
+        // Compares the keys by identity because Jar doesn't implement equals
+        final Map<Jar, BigDecimal> shares = new IdentityHashMap<>();
+        BigDecimal leftover = totalAmount;
+
+        for (Jar jar : jars) {
+            BigDecimal share = totalAmount.multiply(jar.getCoefficient()).setScale(2, RoundingMode.DOWN);
+            shares.put(jar, share);
+            leftover = leftover.subtract(share);
+        }
+
+        final Jar biggestJar = Collections.max(jars, Comparator.comparing(Jar::getCoefficient));
+        shares.merge(biggestJar, leftover, BigDecimal::add);
+        return shares;
+    }
+
     @Transactional
     public Jar deposit(final UUID jarId, final User user, final MoneyOpRequest request) {
         final BigDecimal amount = request.amount();
@@ -116,7 +140,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't deposit a negative amount");
         }
 
-        Jar jar = jarsRepository.findByIdAndOwnerId(jarId, user.getId()).orElseThrow(
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(jarId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
         );
 
@@ -139,6 +163,7 @@ public class JarsService {
         return jarsRepository.save(jar);
     }
 
+    @Transactional
     public Jar withdraw(final UUID accId, final User user, final MoneyOpRequest request) {
         final BigDecimal amount = request.amount();
 
@@ -146,7 +171,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't withdraw a negative amount");
         }
 
-        Jar jar = jarsRepository.findByIdAndOwnerId(accId, user.getId()).orElseThrow(
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(accId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
         );
 

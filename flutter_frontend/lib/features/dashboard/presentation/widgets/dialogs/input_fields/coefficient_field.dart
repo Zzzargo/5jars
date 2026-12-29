@@ -20,13 +20,13 @@ class CoefficientField extends StatelessWidget {
       ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*')),
+        FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
       ],
       validator: (v) {
         if (v == null || v.isEmpty) return 'Required';
         final val = double.tryParse(v);
         if (val == null || val <= 0 || val > 100) {
-          return 'Enter a value in the range 1-100';
+          return 'Enter a value above 0, up to 100';
         }
         return null;
       },

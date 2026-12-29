@@ -3,6 +3,7 @@ package com.zargo.fivejars.spring_server.features.jars.services;
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
+import com.zargo.fivejars.spring_server.features.jars.dtos.CreateJarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.jars.repository.JarsRepository;
@@ -12,15 +13,18 @@ import com.zargo.fivejars.spring_server.features.users.models.User;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -57,6 +61,33 @@ public class JarsServiceTest {
     }
 
     @Nested
+    @DisplayName("Jar Creation")
+    class CreateJarTests {
+        // The existing test jar already takes 50%
+
+        @Test
+        @DisplayName("Create: Should count the new jar towards the 100% limit")
+        void createShouldRejectCoefficientsOverOne() {
+            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar));
+            CreateJarRequest request = new CreateJarRequest("Fun", null, new BigDecimal("0.5001"));
+
+            assertThrows(BusinessLogicException.class, () -> jarsService.createJar(request, testUser));
+
+            verify(jarsRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Create: Should allow reaching exactly 100%")
+        void createShouldAllowExactlyOne() {
+            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar));
+            when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            CreateJarRequest request = new CreateJarRequest("Fun", null, new BigDecimal("0.5"));
+
+            assertEquals("Fun", jarsService.createJar(request, testUser).getName());
+        }
+    }
+
+    @Nested
     @DisplayName("Deposit Tests")
     class DepositTests {
 
@@ -80,7 +111,7 @@ public class JarsServiceTest {
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("50.00"), "Deposit");
 
             // Mock repository returning empty (either jar doesn't exist OR belongs to someone else)
-            when(jarsRepository.findByIdAndOwnerId(wrongJarId, testUser.getId()))
+            when(jarsRepository.findWithLockByIdAndOwnerId(wrongJarId, testUser.getId()))
                     .thenReturn(Optional.empty());
 
             assertThrows(ResourceNotFoundException.class, () ->
@@ -114,7 +145,7 @@ public class JarsServiceTest {
             // Balance is 200.00, trying to withdraw 200.01
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("200.01"), "Overdraft attempt");
 
-            when(jarsRepository.findByIdAndOwnerId(testJarId, testUser.getId()))
+            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId()))
                     .thenReturn(Optional.of(testJar));
 
             BusinessLogicException ex = assertThrows(BusinessLogicException.class, () ->
@@ -129,7 +160,7 @@ public class JarsServiceTest {
         void withdrawExactBalanceShouldLeaveZero() {
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("200.00"), "Clear balance");
 
-            when(jarsRepository.findByIdAndOwnerId(testJarId, testUser.getId()))
+            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId()))
                     .thenReturn(Optional.of(testJar));
             when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -154,7 +185,7 @@ public class JarsServiceTest {
                     .owner(testUser)
                     .build();
 
-            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar, jar2));
+            when(jarsRepository.findAllWithLockByOwnerIdOrderById(testUser.getId())).thenReturn(List.of(testJar, jar2));
 
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("1000.00"), "Paycheck");
 
@@ -164,6 +195,32 @@ public class JarsServiceTest {
             assertTrue(ex.getMessage().contains("exactly 100%"));
             verify(jarsRepository, never()).saveAll(any());
             verifyNoInteractions(transactionsRepository);
+        }
+
+        @ParameterizedTest(name = "Distribute: {0} over {1} should give {2}")
+        @CsvSource({
+                "100.00, 0.3333 0.3333 0.3334, 33.33 33.33 33.34",
+                "0.01,   0.5 0.5,              0.01 0.00",
+                "0.05,   0.5 0.5,              0.03 0.02",
+                "10.00,  0.125 0.875,          1.25 8.75",
+                "99.99,  0.2 0.2 0.2 0.2 0.2,  20.03 19.99 19.99 19.99 19.99"
+        })
+        void distributeShouldNotLoseOrCreateCents(BigDecimal income, String coefficients, String expectedShares) {
+            List<Jar> jars = Arrays.stream(coefficients.split(" "))
+                    .map(c -> Jar.builder().balance(BigDecimal.ZERO).coefficient(new BigDecimal(c)).build())
+                    .toList();
+            when(jarsRepository.findAllWithLockByOwnerIdOrderById(testUser.getId())).thenReturn(jars);
+            when(jarsRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            List<Jar> result = jarsService.distributeIncome(testUser, new MoneyOpRequest(income, "Cents"));
+
+            String shares = result.stream()
+                    .map(jar -> jar.getBalance().toPlainString())
+                    .collect(Collectors.joining(" "));
+            assertEquals(expectedShares, shares);
+            assertEquals(0, income.compareTo(
+                    result.stream().map(Jar::getBalance).reduce(BigDecimal.ZERO, BigDecimal::add)
+            ));
         }
 
         @Test
@@ -178,7 +235,7 @@ public class JarsServiceTest {
                     .owner(testUser)
                     .build();
 
-            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar, jar2));
+            when(jarsRepository.findAllWithLockByOwnerIdOrderById(testUser.getId())).thenReturn(List.of(testJar, jar2));
             when(jarsRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
 
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("1000.00"), "Bonus");

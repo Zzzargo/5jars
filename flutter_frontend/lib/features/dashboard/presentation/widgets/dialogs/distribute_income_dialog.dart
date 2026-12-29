@@ -53,7 +53,7 @@ class _DistributeIncomeDialogState extends State<DistributeIncomeDialog> {
                 decimal: true,
               ),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*')),
+                FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
               ],
               validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
             ),
