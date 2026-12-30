@@ -209,9 +209,9 @@ public class JarsServiceTest {
     @DisplayName("Deposit Tests")
     class DepositTests {
 
-        @ParameterizedTest(name = "Deposit should reject negative amount: {0}")
-        @ValueSource(strings = {"-0.01", "-1.00", "-500.00"})
-        void depositShouldRejectNegativeAmounts(String invalidAmount) {
+        @ParameterizedTest(name = "Deposit should reject zero or negative amount: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01", "-500.00"})
+        void depositShouldRejectNonPositiveAmounts(String invalidAmount) {
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(invalidAmount), "Test");
 
             assertThrows(BusinessLogicException.class, () ->
@@ -245,10 +245,10 @@ public class JarsServiceTest {
     @DisplayName("Withdraw Operations")
     class WithdrawTests {
 
-        @ParameterizedTest(name = "Withdraw should reject negative amount: {0}")
-        @ValueSource(strings = {"-0.01", "-10.00"})
-        void withdrawShouldRejectNegativeAmounts(String negativeAmount) {
-            MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(negativeAmount), "Invalid");
+        @ParameterizedTest(name = "Withdraw should reject zero or negative amount: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01", "-10.00"})
+        void withdrawShouldRejectNonPositiveAmounts(String invalidAmount) {
+            MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(invalidAmount), "Invalid");
 
             assertThrows(BusinessLogicException.class, () ->
                     jarsService.withdraw(testJarId, testUser, request));
@@ -346,6 +346,15 @@ public class JarsServiceTest {
             verifyNoInteractions(transactionsRepository);
         }
 
+        @ParameterizedTest(name = "Transfer should reject zero or negative amount: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01"})
+        void transferShouldRejectNonPositiveAmounts(String invalidAmount) {
+            assertThrows(BusinessLogicException.class, () ->
+                    jarsService.transfer(testJarId, testUser, request(invalidAmount)));
+
+            verifyNoInteractions(jarsRepository, transactionsRepository);
+        }
+
         @Test
         @DisplayName("Transfer: Should reject the same jar on both sides")
         void transferShouldRejectSameJar() {
@@ -371,6 +380,16 @@ public class JarsServiceTest {
     @Nested
     @DisplayName("Income Distribution Operations")
     class IncomeDistributionTests {
+
+        @ParameterizedTest(name = "Distribute should reject zero or negative income: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01"})
+        void distributeShouldRejectNonPositiveIncome(String invalidAmount) {
+            MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(invalidAmount), "Nothing");
+
+            assertThrows(BusinessLogicException.class, () -> jarsService.distributeIncome(testUser, request));
+
+            verifyNoInteractions(jarsRepository, transactionsRepository);
+        }
 
         @Test
         @DisplayName("Distribute: Should fail if jar coefficients do not sum to exactly 1.00")

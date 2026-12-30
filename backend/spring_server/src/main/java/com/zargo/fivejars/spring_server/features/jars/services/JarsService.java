@@ -137,13 +137,17 @@ public class JarsService {
         return fields;
     }
 
+    private static void requirePositive(final BigDecimal amount) {
+        if (amount.signum() <= 0) {
+            throw new BusinessLogicException("Amount must be greater than 0");
+        }
+    }
+
     @Transactional
     public List<Jar> distributeIncome(final User user, final MoneyOpRequest request) {
         final BigDecimal totalAmount = request.amount();
 
-        if (totalAmount.compareTo(new BigDecimal("0")) < 0) {
-            throw new BusinessLogicException("Can't distribute a negative income");
-        }
+        requirePositive(totalAmount);
 
         List<Jar> jars = jarsRepository.findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(user.getId());
 
@@ -191,9 +195,7 @@ public class JarsService {
     public Jar deposit(final UUID jarId, final User user, final MoneyOpRequest request) {
         final BigDecimal amount = request.amount();
 
-        if (amount.compareTo(new BigDecimal("0")) < 0) {
-            throw new BusinessLogicException("Can't deposit a negative amount");
-        }
+        requirePositive(amount);
 
         Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
@@ -222,9 +224,7 @@ public class JarsService {
     public Jar withdraw(final UUID accId, final User user, final MoneyOpRequest request) {
         final BigDecimal amount = request.amount();
 
-        if (amount.compareTo(new BigDecimal("0")) < 0) {
-            throw new BusinessLogicException("Can't withdraw a negative amount");
-        }
+        requirePositive(amount);
 
         Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(accId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
@@ -263,6 +263,7 @@ public class JarsService {
         if (fromJarId.equals(toJarId)) {
             throw new BusinessLogicException("Can't transfer money to the same jar");
         }
+        requirePositive(amount);
 
         // Both are locked with a single query, see the repository
         final List<Jar> jars = jarsRepository.findAllWithLockByIdInAndOwnerIdAndDeletedAtIsNullOrderById(
