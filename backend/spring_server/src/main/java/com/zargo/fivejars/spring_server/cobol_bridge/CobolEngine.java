@@ -1,5 +1,6 @@
 package com.zargo.fivejars.spring_server.cobol_bridge;
 
+import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.CobolExecutionException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,7 @@ public class CobolEngine implements SmartLifecycle {
 
     private final MethodHandle testStringHandle;
     private final MethodHandle depositHandle;
+    private final MethodHandle withdrawHandle;
 
     // -----------------------------------------------------------------------------------------------------------------
     // Lifecycle: because the COBOL engine calls cob_stop_run() which can ultimately stop the JVM
@@ -55,9 +57,19 @@ public class CobolEngine implements SmartLifecycle {
         final FunctionDescriptor cleanupDescriptor = FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT);
         this.cleanupHandle = linker.downcallHandle(cleanupMemorySegment, cleanupDescriptor);
 
+        // The returned int is COBOL's RETURN-CODE
+        final FunctionDescriptor balanceProgramDescriptor = FunctionDescriptor.of(
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+        );
+
         this.depositHandle = linker.downcallHandle(
                 loadedLibrariesLookup.find("DEPOSIT").orElseThrow(),
-                FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS)
+                balanceProgramDescriptor
+        );
+
+        this.withdrawHandle = linker.downcallHandle(
+                loadedLibrariesLookup.find("WITHDRAW").orElseThrow(),
+                balanceProgramDescriptor
         );
 
         this.testStringHandle = linker.downcallHandle(
@@ -169,9 +181,25 @@ public class CobolEngine implements SmartLifecycle {
     // COBOL must be synchronized, so that only one of them runs at a time
 
     public synchronized BigDecimal deposit(final BigDecimal balance, final BigDecimal amount) throws RuntimeException {
+        return this.calculateBalance(depositHandle, balance, amount);
+    }
+
+    /// Only subtracts: checking that there is enough money is up to the caller
+    public synchronized BigDecimal withdraw(final BigDecimal balance, final BigDecimal amount) throws RuntimeException {
+        return this.calculateBalance(withdrawHandle, balance, amount);
+    }
+
+    /// Calls a program that takes the current balance and an amount, and writes the new balance to its third parameter.
+    /// The program returns 0, or 1 if the new balance has too many digits
+    private BigDecimal calculateBalance(
+            final MethodHandle programHandle, final BigDecimal balance, final BigDecimal amount
+    ) {
         if (balance == null || amount == null) {
             throw new NullPointerException("Balance or amount is null");
         }
+        final int returnCode;
+        final BigDecimal newBalance;
+
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment balanceSeg = arena.allocateFrom(
                     ValueLayout.JAVA_BYTE, CobolConverter.decimalToComp3(
@@ -185,12 +213,18 @@ public class CobolEngine implements SmartLifecycle {
             );
             MemorySegment resultSeg = arena.allocate(COMP3_NUMS_BYTELEN);
 
-            depositHandle.invokeExact(balanceSeg, amountSeg, resultSeg);
-
-            return CobolConverter.comp3ToDecimal(resultSeg.toArray(ValueLayout.JAVA_BYTE), COMP3_NUMS_DECIMALS);
+            returnCode = (int) programHandle.invokeExact(balanceSeg, amountSeg, resultSeg);
+            newBalance = CobolConverter.comp3ToDecimal(
+                    resultSeg.toArray(ValueLayout.JAVA_BYTE), COMP3_NUMS_DECIMALS
+            );
         } catch (Throwable e) {
             throw new CobolExecutionException(e.getMessage());
         }
+
+        if (returnCode != 0) {
+            throw new BusinessLogicException("A jar can't hold more than 9,999,999,999,999.99");
+        }
+        return newBalance;
     }
 
     public synchronized String checkString() {

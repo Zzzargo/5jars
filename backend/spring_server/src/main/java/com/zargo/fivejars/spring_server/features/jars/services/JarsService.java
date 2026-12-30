@@ -250,7 +250,7 @@ public class JarsService {
             throw new BusinessLogicException("Not enough balance");
         }
 
-        jar.setBalance(jar.getBalance().subtract(amount));
+        jar.setBalance(cobolEngine.withdraw(jar.getBalance(), amount));
 
         Transaction transaction = Transaction.builder()
                 .initiator(user)
