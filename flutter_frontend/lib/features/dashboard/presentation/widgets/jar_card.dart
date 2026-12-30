@@ -1,11 +1,13 @@
 import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/core/config/injection_container.dart';
 import 'package:five_jars_ultra/core/config/router/routes.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/deposit_dialog.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/withdraw_dialog.dart';
 import 'package:five_jars_ultra/features/transactions/models/transactions_filters.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
@@ -184,6 +186,17 @@ class _JarActionsMenu extends StatelessWidget {
 
   const _JarActionsMenu({required this.jar});
 
+  void _onEdit(BuildContext context) async {
+    final JarRequest? request = await showDialog<JarRequest>(
+      context: context,
+      builder: (context) => JarDialog(jar: jar),
+    );
+
+    if (request != null && context.mounted) {
+      context.read<JarsBloc>().add(JarEditRequested(jar.id, request));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -210,7 +223,7 @@ class _JarActionsMenu extends StatelessWidget {
             break;
 
           case _JarAction.edit:
-            // TODO: Open edit dialog
+            _onEdit(context);
             break;
           case _JarAction.delete:
             // TODO: Confirm and delete

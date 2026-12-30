@@ -50,6 +50,15 @@ class ApiHttpClient {
     }
   }
 
+  /// Generic dio PUT request wrapper
+  Future<Response> put(String path, dynamic data) async {
+    try {
+      return await _dio.put(path, data: data);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
   /// Generic dio exception transformer
   ApiException _handleError(DioException e) {
     final statusCode = e.response?.statusCode;

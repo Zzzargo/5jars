@@ -22,7 +22,7 @@
             "args": [
                 "--dart-define-from-file=config/dev.json"
             ],
-            "flutterMode":"release"
+            "flutterMode": "release"
         },
         {
             "name": "prod",

@@ -1,4 +1,4 @@
-import 'package:five_jars_ultra/features/dashboard/dtos/create_jar_request.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 
 sealed class JarsEvent {}
@@ -8,9 +8,16 @@ class JarsFetchRequested extends JarsEvent {}
 class JarsResetRequested extends JarsEvent {}
 
 class NewJarRequested extends JarsEvent {
-  final CreateJarRequest createRequest;
+  final JarRequest request;
 
-  NewJarRequested(this.createRequest);
+  NewJarRequested(this.request);
+}
+
+class JarEditRequested extends JarsEvent {
+  final JarRequest request;
+  final String jarId;
+
+  JarEditRequested(this.jarId, this.request);
 }
 
 class JarDepositRequested extends JarsEvent {

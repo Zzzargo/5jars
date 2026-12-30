@@ -1,7 +1,7 @@
 import 'package:five_jars_ultra/core/api/api_exception.dart';
 import 'package:five_jars_ultra/core/api/api_http_client.dart';
 import 'package:five_jars_ultra/core/common/resource.dart';
-import 'package:five_jars_ultra/features/dashboard/dtos/create_jar_request.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 
@@ -80,7 +80,18 @@ class JarsClient {
     }
   }
 
-  Future<Resource<JarModel>> createJar(CreateJarRequest request) async {
+  Future<Resource<JarModel>> updateJar(String jarId, JarRequest request) async {
+    try {
+      final response = await _apiClient.put('/jars/$jarId', request.toJson());
+      return ResourceSuccess(JarModel.fromJson(response.data));
+    } on ApiException catch (e) {
+      return ResourceError(e.message, errorCode: e.statusCode);
+    } catch (e) {
+      return ResourceError('An unexpected error occurred: $e');
+    }
+  }
+
+  Future<Resource<JarModel>> createJar(JarRequest request) async {
     try {
       final response = await _apiClient.post('/jars', request.toJson());
       return ResourceSuccess(JarModel.fromJson(response.data));
