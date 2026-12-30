@@ -1,6 +1,7 @@
 package com.zargo.fivejars.spring_server.features.jars.services;
 
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
+import com.zargo.fivejars.spring_server.cobol_bridge.IncomeShare;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
 import com.zargo.fivejars.spring_server.features.audit.models.AuditAction;
@@ -21,12 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -161,11 +158,17 @@ public class JarsService {
 
         UUID correlationId = UUID.randomUUID(); // Same correlation ID for all transactions
 
-        final Map<Jar, BigDecimal> shares = splitIncome(totalAmount, jars);
+        // In the same order as the jars
+        final List<IncomeShare> shares = cobolEngine.distribute(
+                totalAmount,
+                jars.stream().map(Jar::getBalance).toList(),
+                jars.stream().map(Jar::getCoefficient).toList()
+        );
 
-        for (Jar jar : jars) {
-            BigDecimal share = shares.get(jar);
-            jar.setBalance(jar.getBalance().add(share));
+        for (int i = 0; i < jars.size(); i++) {
+            final Jar jar = jars.get(i);
+            final BigDecimal share = shares.get(i).share();
+            jar.setBalance(shares.get(i).newBalance());
 
             // Save the transaction
             Transaction tx = Transaction.builder()
@@ -182,26 +185,6 @@ public class JarsService {
         }
 
         return jarsRepository.saveAll(jars);
-    }
-
-    /**
-     * Splits the income by coefficient (share = total * coefficient). The shares always add up to the total:
-     * they are rounded down to whole cents and the jar with the biggest coefficient gets the leftover ones.
-     */
-    private Map<Jar, BigDecimal> splitIncome(final BigDecimal totalAmount, final List<Jar> jars) {
-        // Compares the keys by identity because Jar doesn't implement equals
-        final Map<Jar, BigDecimal> shares = new IdentityHashMap<>();
-        BigDecimal leftover = totalAmount;
-
-        for (Jar jar : jars) {
-            BigDecimal share = totalAmount.multiply(jar.getCoefficient()).setScale(2, RoundingMode.DOWN);
-            shares.put(jar, share);
-            leftover = leftover.subtract(share);
-        }
-
-        final Jar biggestJar = Collections.max(jars, Comparator.comparing(Jar::getCoefficient));
-        shares.merge(biggestJar, leftover, BigDecimal::add);
-        return shares;
     }
 
     @Transactional
