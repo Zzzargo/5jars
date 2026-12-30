@@ -150,6 +150,32 @@ class JarsBloc extends Bloc<JarsEvent, JarsState> {
       }
     });
 
+    on<JarTransferRequested>((event, emit) async {
+      final result = await _client.transfer(event.fromJarId, event.request);
+
+      switch (result) {
+        case ResourceSuccess<List<JarModel>> _:
+          final currentState = state;
+          if (currentState is JarsLoadSuccess) {
+            // Create a new list with both updated jars replaced
+            final updatedJars = {for (final j in result.data) j.id: j};
+            final updatedList = currentState.jars
+                .map((j) => updatedJars[j.id] ?? j)
+                .toList();
+
+            emit(JarsLoadSuccess(updatedList));
+            final TransactionsBloc transactionsBloc =
+                serviceLocator<TransactionsBloc>();
+            transactionsBloc.add(TransactionsFetchRequested());
+          }
+          break;
+
+        case ResourceError<List<JarModel>> e:
+          notificationService.showError(e.message);
+          break;
+      }
+    });
+
     on<DistributeIncomeRequested>((event, emit) async {
       final result = await _client.distributeIncome(event.request);
 

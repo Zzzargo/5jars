@@ -1,6 +1,6 @@
 # Five Jars Ultra
 
-Money management app inspired by the Jewish method. Split your income across jars, each taking its own percentage, then deposit, withdraw and keep track of every transaction.
+Money management app inspired by the Jewish method. Split your income across jars, each taking its own percentage, then deposit, withdraw, transfer between jars and keep track of every transaction.
 
 ## Tech Stack
 
