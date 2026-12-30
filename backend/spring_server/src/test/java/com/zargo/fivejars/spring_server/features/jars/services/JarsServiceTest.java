@@ -3,6 +3,8 @@ package com.zargo.fivejars.spring_server.features.jars.services;
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
+import com.zargo.fivejars.spring_server.features.audit.models.AuditAction;
+import com.zargo.fivejars.spring_server.features.audit.services.AuditService;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
@@ -22,7 +24,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -39,6 +43,8 @@ public class JarsServiceTest {
     private TransactionsRepository transactionsRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private AuditService auditService;
 
     private CobolEngine cobolEngine;
     private JarsService jarsService;
@@ -50,7 +56,9 @@ public class JarsServiceTest {
     @BeforeEach
     void setUp() {
         this.cobolEngine = new CobolEngine("");
-        this.jarsService = new JarsService(jarsRepository, transactionsRepository, userRepository, cobolEngine);
+        this.jarsService = new JarsService(
+                jarsRepository, transactionsRepository, userRepository, auditService, cobolEngine
+        );
 
         this.testUser = User.builder().id(UUID.randomUUID()).username("alex").build();
         this.testJarId = UUID.randomUUID();
@@ -87,6 +95,7 @@ public class JarsServiceTest {
             JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5"));
 
             assertEquals("Fun", jarsService.createJar(request, testUser).getName());
+            verify(auditService).record(eq(testUser.getId()), eq(AuditAction.JAR_CREATED), any(), isNull(), notNull());
         }
     }
 
@@ -118,6 +127,13 @@ public class JarsServiceTest {
             assertEquals("Sea", result.getDescription());
             assertEquals(newCoefficient, result.getCoefficient());
             assertEquals(new BigDecimal("200.00"), result.getBalance());
+
+            Map<String, Object> before = new HashMap<>();
+            before.put("name", "Savings");
+            before.put("description", null);
+            before.put("coefficient", new BigDecimal("0.50"));
+            Map<String, Object> after = Map.of("name", "Trips", "description", "Sea", "coefficient", newCoefficient);
+            verify(auditService).record(testUser.getId(), AuditAction.JAR_UPDATED, testJarId, before, after);
         }
 
         @Test
@@ -130,6 +146,7 @@ public class JarsServiceTest {
 
             assertEquals("Savings", testJar.getName());
             verify(jarsRepository, never()).save(any());
+            verifyNoInteractions(auditService);
         }
 
         @Test
@@ -159,6 +176,7 @@ public class JarsServiceTest {
             assertNotNull(testJar.getDeletedAt());
             verify(jarsRepository).save(testJar);
             verify(jarsRepository, never()).delete(any());
+            verify(auditService).record(eq(testUser.getId()), eq(AuditAction.JAR_DELETED), eq(testJarId), notNull(), isNull());
         }
 
         @Test
@@ -172,6 +190,7 @@ public class JarsServiceTest {
 
             assertNull(testJar.getDeletedAt());
             verify(jarsRepository, never()).save(any());
+            verifyNoInteractions(auditService);
         }
 
         @Test

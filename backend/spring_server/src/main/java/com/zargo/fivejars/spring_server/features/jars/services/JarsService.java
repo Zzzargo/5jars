@@ -3,6 +3,8 @@ package com.zargo.fivejars.spring_server.features.jars.services;
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
+import com.zargo.fivejars.spring_server.features.audit.models.AuditAction;
+import com.zargo.fivejars.spring_server.features.audit.services.AuditService;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
@@ -22,6 +24,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,7 @@ public class JarsService {
     private final JarsRepository jarsRepository;
     private final TransactionsRepository transactionsRepository;
     private final UserRepository userRepository;
+    private final AuditService auditService;
     private final CobolEngine cobolEngine;
 
     public List<Jar> getJars(final UUID ownerId) {
@@ -69,7 +73,11 @@ public class JarsService {
                 .createdAt(Instant.now())
                 .build();
 
-        return jarsRepository.save(jar);
+        Jar savedJar = jarsRepository.save(jar);
+        auditService.record(
+                owner.getId(), AuditAction.JAR_CREATED, savedJar.getId(), null, auditedFields(savedJar)
+        );
+        return savedJar;
     }
 
     @Transactional
@@ -92,9 +100,13 @@ public class JarsService {
             throw new BusinessLogicException("Jar coefficients must not sum up to more than 100%");
         }
 
+        final Map<String, Object> before = auditedFields(jar);
+
         jar.setName(request.name());
         jar.setDescription(request.description());
         jar.setCoefficient(request.coefficient());
+
+        auditService.record(user.getId(), AuditAction.JAR_UPDATED, jarId, before, auditedFields(jar));
 
         return jarsRepository.save(jar);
     }
@@ -114,7 +126,17 @@ public class JarsService {
 
         jar.setDeletedAt(Instant.now());
         jarsRepository.save(jar);
+        auditService.record(user.getId(), AuditAction.JAR_DELETED, jarId, auditedFields(jar), null);
         log.info("User '{}' deleted jar '{}' ({})", user.getUsername(), jar.getName(), jarId);
+    }
+
+    // The balance is left out because the transactions already trace it
+    private static Map<String, Object> auditedFields(final Jar jar) {
+        final Map<String, Object> fields = new HashMap<>();  // Unlike Map.of, allows a null description
+        fields.put("name", jar.getName());
+        fields.put("description", jar.getDescription());
+        fields.put("coefficient", jar.getCoefficient());
+        return fields;
     }
 
     @Transactional
