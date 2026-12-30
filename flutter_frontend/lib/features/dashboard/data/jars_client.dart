@@ -91,6 +91,17 @@ class JarsClient {
     }
   }
 
+  Future<Resource<void>> deleteJar(String jarId) async {
+    try {
+      await _apiClient.delete('/jars/$jarId');
+      return const ResourceSuccess(null);
+    } on ApiException catch (e) {
+      return ResourceError(e.message, errorCode: e.statusCode);
+    } catch (e) {
+      return ResourceError('An unexpected error occurred: $e');
+    }
+  }
+
   Future<Resource<JarModel>> createJar(JarRequest request) async {
     try {
       final response = await _apiClient.post('/jars', request.toJson());

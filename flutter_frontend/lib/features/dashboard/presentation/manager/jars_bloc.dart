@@ -76,6 +76,28 @@ class JarsBloc extends Bloc<JarsEvent, JarsState> {
       }
     });
 
+    on<JarDeleteRequested>((event, emit) async {
+      final result = await _client.deleteJar(event.jarId);
+
+      switch (result) {
+        case ResourceSuccess<void> _:
+          final currentState = state;
+          if (currentState is JarsLoadSuccess) {
+            final remainingJars = currentState.jars
+                .where((j) => j.id != event.jarId)
+                .toList();
+
+            emit(JarsLoadSuccess(remainingJars));
+          }
+          notificationService.showSuccess('Jar deleted');
+          break;
+
+        case ResourceError<void> e:
+          notificationService.showError(e.message);
+          break;
+      }
+    });
+
     on<JarDepositRequested>((event, emit) async {
       final result = await _client.depositToJar(event.jarId, event.request);
 

@@ -59,6 +59,15 @@ class ApiHttpClient {
     }
   }
 
+  /// Generic dio DELETE request wrapper
+  Future<Response> delete(String path) async {
+    try {
+      return await _dio.delete(path);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
   /// Generic dio exception transformer
   ApiException _handleError(DioException e) {
     final statusCode = e.response?.statusCode;

@@ -6,6 +6,7 @@ import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/delete_jar_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/deposit_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/withdraw_dialog.dart';
@@ -197,6 +198,17 @@ class _JarActionsMenu extends StatelessWidget {
     }
   }
 
+  void _onDelete(BuildContext context) async {
+    final bool? isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => DeleteJarDialog(jar: jar),
+    );
+
+    if (isConfirmed == true && context.mounted) {
+      context.read<JarsBloc>().add(JarDeleteRequested(jar.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -226,7 +238,7 @@ class _JarActionsMenu extends StatelessWidget {
             _onEdit(context);
             break;
           case _JarAction.delete:
-            // TODO: Confirm and delete
+            _onDelete(context);
             break;
         }
       },

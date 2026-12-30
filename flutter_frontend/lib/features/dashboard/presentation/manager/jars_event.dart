@@ -20,6 +20,12 @@ class JarEditRequested extends JarsEvent {
   JarEditRequested(this.jarId, this.request);
 }
 
+class JarDeleteRequested extends JarsEvent {
+  final String jarId;
+
+  JarDeleteRequested(this.jarId);
+}
+
 class JarDepositRequested extends JarsEvent {
   final MoneyOpRequest request;
   final String jarId;
