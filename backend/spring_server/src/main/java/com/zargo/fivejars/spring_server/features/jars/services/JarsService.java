@@ -7,6 +7,7 @@ import com.zargo.fivejars.spring_server.features.audit.models.AuditAction;
 import com.zargo.fivejars.spring_server.features.audit.services.AuditService;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
+import com.zargo.fivejars.spring_server.features.jars.dtos.TransferRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
 import com.zargo.fivejars.spring_server.features.transactions.models.TransactionType;
@@ -265,5 +266,48 @@ public class JarsService {
         transactionsRepository.save(transaction);
 
         return jarsRepository.save(jar);
+    }
+
+    /**
+     * Moves money between two jars of the same user.
+     * @return the updated jars: first the one that gave the money, then the one that received it
+     */
+    @Transactional
+    public List<Jar> transfer(final UUID fromJarId, final User user, final TransferRequest request) {
+        final UUID toJarId = request.toJarId();
+        final BigDecimal amount = request.amount();
+
+        if (fromJarId.equals(toJarId)) {
+            throw new BusinessLogicException("Can't transfer money to the same jar");
+        }
+
+        // Both are locked with a single query, see the repository
+        final List<Jar> jars = jarsRepository.findAllWithLockByIdInAndOwnerIdAndDeletedAtIsNullOrderById(
+                List.of(fromJarId, toJarId), user.getId()
+        );
+        if (jars.size() != 2) {
+            throw new ResourceNotFoundException("Jar not found");
+        }
+        final boolean isFromFirst = jars.getFirst().getId().equals(fromJarId);
+        final Jar fromJar = isFromFirst ? jars.getFirst() : jars.getLast();
+        final Jar toJar = isFromFirst ? jars.getLast() : jars.getFirst();
+
+        if (fromJar.getBalance().compareTo(amount) < 0) {
+            throw new BusinessLogicException("Not enough balance");
+        }
+
+        fromJar.setBalance(cobolEngine.withdraw(fromJar.getBalance(), amount));
+        toJar.setBalance(cobolEngine.deposit(toJar.getBalance(), amount));
+
+        final Transaction.TransactionBuilder transaction = Transaction.builder()
+                .initiator(user)
+                .amount(amount)
+                .description(request.description())
+                .createdAt(Instant.now())
+                .correlationId(UUID.randomUUID()); // Links the two transactions
+        transactionsRepository.save(transaction.affectedJar(fromJar).type(TransactionType.TRANSFER_OUT).build());
+        transactionsRepository.save(transaction.affectedJar(toJar).type(TransactionType.TRANSFER_IN).build());
+
+        return jarsRepository.saveAll(List.of(fromJar, toJar));
     }
 }

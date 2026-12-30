@@ -32,7 +32,8 @@ class TransactionCard extends StatelessWidget {
     final isPositive = transaction.amount > Decimal.zero;
     final isGood =
         transaction.type == TransactionType.deposit ||
-        transaction.type == TransactionType.incomeDistribution;
+        transaction.type == TransactionType.incomeDistribution ||
+        transaction.type == TransactionType.transferIn;
 
     return Card(
       child: InkWell(

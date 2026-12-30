@@ -3,6 +3,7 @@ package com.zargo.fivejars.spring_server.features.jars.controller;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarResponse;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
+import com.zargo.fivejars.spring_server.features.jars.dtos.TransferRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.jars.services.JarsService;
 import com.zargo.fivejars.spring_server.features.users.models.User;
@@ -105,5 +106,21 @@ public class JarsController {
         Jar jar = jarsService.withdraw(id, currentUser, request);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(Jar.toResponse(jar));
+    }
+
+    /// Moves money from the jar in the path to the one in the body. Returns both, in this order
+    @PostMapping("/{id}/transfer")
+    public ResponseEntity<List<JarResponse>> transfer(
+            @PathVariable UUID id,
+            @Valid @RequestBody TransferRequest request,
+            @AuthenticationPrincipal User currentUser
+    ) {
+        List<Jar> updatedJars = jarsService.transfer(id, currentUser, request);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(
+                        updatedJars.stream()
+                                .map(Jar::toResponse)
+                                .toList()
+                );
     }
 }

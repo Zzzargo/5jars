@@ -2,7 +2,8 @@ enum TransactionType {
   incomeDistribution('INCOME_DISTRIBUTION'),
   deposit('DEPOSIT'),
   withdrawal('WITHDRAWAL'),
-  transfer('TRANSFER');
+  transferOut('TRANSFER_OUT'),
+  transferIn('TRANSFER_IN');
 
   const TransactionType(this.apiValue);
 
