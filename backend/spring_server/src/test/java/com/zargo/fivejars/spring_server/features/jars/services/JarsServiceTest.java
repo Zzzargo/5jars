@@ -71,7 +71,7 @@ public class JarsServiceTest {
         @Test
         @DisplayName("Create: Should count the new jar towards the 100% limit")
         void createShouldRejectCoefficientsOverOne() {
-            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar));
+            when(jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(testUser.getId())).thenReturn(List.of(testJar));
             JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5001"));
 
             assertThrows(BusinessLogicException.class, () -> jarsService.createJar(request, testUser));
@@ -82,7 +82,7 @@ public class JarsServiceTest {
         @Test
         @DisplayName("Create: Should allow reaching exactly 100%")
         void createShouldAllowExactlyOne() {
-            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar));
+            when(jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(testUser.getId())).thenReturn(List.of(testJar));
             when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
             JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5"));
 
@@ -96,9 +96,9 @@ public class JarsServiceTest {
         // The test jar takes 50%, the other one is set by each test
         private void mockJars(String otherCoefficient) {
             Jar other = Jar.builder().id(UUID.randomUUID()).coefficient(new BigDecimal(otherCoefficient)).build();
-            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId()))
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId()))
                     .thenReturn(Optional.of(testJar));
-            when(jarsRepository.findAllByOwnerId(testUser.getId())).thenReturn(List.of(testJar, other));
+            when(jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(testUser.getId())).thenReturn(List.of(testJar, other));
         }
 
         @ParameterizedTest(name = "Update: 0.50 -> {1} next to {0} should be allowed")
@@ -135,12 +135,52 @@ public class JarsServiceTest {
         @Test
         @DisplayName("Update: Jar not found or wrong owner (BOLA) must throw ResourceNotFoundException")
         void updateShouldThrowWhenJarNotFoundOrWrongOwner() {
-            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId())).thenReturn(Optional.empty());
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId())).thenReturn(Optional.empty());
             JarRequest request = new JarRequest("Trips", null, BigDecimal.ZERO);
 
             assertThrows(ResourceNotFoundException.class, () -> jarsService.updateJar(testJarId, testUser, request));
 
             verify(jarsRepository, never()).save(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("Jar Deletion")
+    class DeleteJarTests {
+        @Test
+        @DisplayName("Delete: Should hide an empty jar without erasing it")
+        void deleteShouldHideEmptyJar() {
+            testJar.setBalance(new BigDecimal("0.00"));
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId()))
+                    .thenReturn(Optional.of(testJar));
+
+            jarsService.deleteJar(testJarId, testUser);
+
+            assertNotNull(testJar.getDeletedAt());
+            verify(jarsRepository).save(testJar);
+            verify(jarsRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("Delete: Should reject a jar that still has money")
+        void deleteShouldRejectJarWithMoney() {
+            testJar.setBalance(new BigDecimal("0.01"));
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId()))
+                    .thenReturn(Optional.of(testJar));
+
+            assertThrows(BusinessLogicException.class, () -> jarsService.deleteJar(testJarId, testUser));
+
+            assertNull(testJar.getDeletedAt());
+            verify(jarsRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Delete: Jar not found or wrong owner (BOLA) must throw ResourceNotFoundException")
+        void deleteShouldThrowWhenJarNotFoundOrWrongOwner() {
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId()))
+                    .thenReturn(Optional.empty());
+
+            assertThrows(ResourceNotFoundException.class, () -> jarsService.deleteJar(testJarId, testUser));
         }
     }
 
@@ -168,7 +208,7 @@ public class JarsServiceTest {
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("50.00"), "Deposit");
 
             // Mock repository returning empty (either jar doesn't exist OR belongs to someone else)
-            when(jarsRepository.findWithLockByIdAndOwnerId(wrongJarId, testUser.getId()))
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(wrongJarId, testUser.getId()))
                     .thenReturn(Optional.empty());
 
             assertThrows(ResourceNotFoundException.class, () ->
@@ -202,7 +242,7 @@ public class JarsServiceTest {
             // Balance is 200.00, trying to withdraw 200.01
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("200.01"), "Overdraft attempt");
 
-            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId()))
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId()))
                     .thenReturn(Optional.of(testJar));
 
             BusinessLogicException ex = assertThrows(BusinessLogicException.class, () ->
@@ -217,7 +257,7 @@ public class JarsServiceTest {
         void withdrawExactBalanceShouldLeaveZero() {
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("200.00"), "Clear balance");
 
-            when(jarsRepository.findWithLockByIdAndOwnerId(testJarId, testUser.getId()))
+            when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId()))
                     .thenReturn(Optional.of(testJar));
             when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -242,7 +282,7 @@ public class JarsServiceTest {
                     .owner(testUser)
                     .build();
 
-            when(jarsRepository.findAllWithLockByOwnerIdOrderById(testUser.getId())).thenReturn(List.of(testJar, jar2));
+            when(jarsRepository.findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(testUser.getId())).thenReturn(List.of(testJar, jar2));
 
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("1000.00"), "Paycheck");
 
@@ -266,7 +306,7 @@ public class JarsServiceTest {
             List<Jar> jars = Arrays.stream(coefficients.split(" "))
                     .map(c -> Jar.builder().balance(BigDecimal.ZERO).coefficient(new BigDecimal(c)).build())
                     .toList();
-            when(jarsRepository.findAllWithLockByOwnerIdOrderById(testUser.getId())).thenReturn(jars);
+            when(jarsRepository.findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(testUser.getId())).thenReturn(jars);
             when(jarsRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
 
             List<Jar> result = jarsService.distributeIncome(testUser, new MoneyOpRequest(income, "Cents"));
@@ -292,7 +332,7 @@ public class JarsServiceTest {
                     .owner(testUser)
                     .build();
 
-            when(jarsRepository.findAllWithLockByOwnerIdOrderById(testUser.getId())).thenReturn(List.of(testJar, jar2));
+            when(jarsRepository.findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(testUser.getId())).thenReturn(List.of(testJar, jar2));
             when(jarsRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
 
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal("1000.00"), "Bonus");

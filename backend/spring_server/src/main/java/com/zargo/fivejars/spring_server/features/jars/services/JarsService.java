@@ -37,7 +37,7 @@ public class JarsService {
     private final CobolEngine cobolEngine;
 
     public List<Jar> getJars(final UUID ownerId) {
-        return jarsRepository.findAllByOwnerId(ownerId);
+        return jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(ownerId);
     }
 
     @Transactional
@@ -50,7 +50,7 @@ public class JarsService {
         userRepository.findWithLockById(owner.getId());
 
         // Validate coefficients sum
-        List<Jar> currentJars = jarsRepository.findAllByOwnerId(owner.getId());
+        List<Jar> currentJars = jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(owner.getId());
         BigDecimal totalCoeff = currentJars.stream()
                 .map(Jar::getCoefficient)
                 .reduce(request.coefficient(), BigDecimal::add);
@@ -76,12 +76,12 @@ public class JarsService {
     public Jar updateJar(final UUID jarId, final User user, final JarRequest request) {
         userRepository.findWithLockById(user.getId());
 
-        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(jarId, user.getId()).orElseThrow(
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
         );
 
         // Validate coefficients sum, with the new coefficient instead of the current one
-        BigDecimal totalCoeff = jarsRepository.findAllByOwnerId(user.getId()).stream()
+        BigDecimal totalCoeff = jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(user.getId()).stream()
                 .filter(other -> !other.getId().equals(jarId))
                 .map(Jar::getCoefficient)
                 .reduce(request.coefficient(), BigDecimal::add);
@@ -99,6 +99,24 @@ public class JarsService {
         return jarsRepository.save(jar);
     }
 
+    /**
+     * Hides the jar instead of erasing it, so its transactions can still be traced.
+     */
+    @Transactional
+    public void deleteJar(final UUID jarId, final User user) {
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
+                () -> new ResourceNotFoundException("Jar not found")
+        );
+
+        if (jar.getBalance().signum() != 0) {
+            throw new BusinessLogicException("Only empty jars can be deleted. Withdraw the money first");
+        }
+
+        jar.setDeletedAt(Instant.now());
+        jarsRepository.save(jar);
+        log.info("User '{}' deleted jar '{}' ({})", user.getUsername(), jar.getName(), jarId);
+    }
+
     @Transactional
     public List<Jar> distributeIncome(final User user, final MoneyOpRequest request) {
         final BigDecimal totalAmount = request.amount();
@@ -107,7 +125,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't distribute a negative income");
         }
 
-        List<Jar> jars = jarsRepository.findAllWithLockByOwnerIdOrderById(user.getId());
+        List<Jar> jars = jarsRepository.findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(user.getId());
 
         // Validate coefficients sum
         BigDecimal totalCoeff = jars.stream()
@@ -171,7 +189,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't deposit a negative amount");
         }
 
-        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(jarId, user.getId()).orElseThrow(
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
         );
 
@@ -202,7 +220,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't withdraw a negative amount");
         }
 
-        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(accId, user.getId()).orElseThrow(
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(accId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
         );
 

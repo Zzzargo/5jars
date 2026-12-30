@@ -47,6 +47,11 @@ public class Jar {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    // Null unless the jar was deleted. Deleted jars are hidden instead of erased, to keep their transactions
+    @Column(name = "deleted_at")
+    @Setter
+    private Instant deletedAt;
+
     public static JarResponse toResponse(final Jar jar) {
         return new JarResponse(
                 jar.getId(),

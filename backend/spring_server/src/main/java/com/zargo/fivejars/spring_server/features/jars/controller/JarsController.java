@@ -61,6 +61,15 @@ public class JarsController {
                 .body(Jar.toResponse(jar));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteJar(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal User currentUser
+    ) {
+        jarsService.deleteJar(id, currentUser);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/income")
     public ResponseEntity<List<JarResponse>> distributeIncome(
             @Valid @RequestBody MoneyOpRequest request,
