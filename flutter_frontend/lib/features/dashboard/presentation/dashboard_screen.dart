@@ -1,13 +1,13 @@
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_bloc.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_state.dart';
-import 'package:five_jars_ultra/features/dashboard/dtos/create_jar_request.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_distribution_view.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_view.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/create_jar_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/distribute_income_dialog.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -96,9 +96,9 @@ class DashboardScreen extends StatelessWidget {
   }
 
   void _onNewJar(BuildContext context) async {
-    final CreateJarRequest? request = await showDialog<CreateJarRequest>(
+    final JarRequest? request = await showDialog<JarRequest>(
       context: context,
-      builder: (context) => const CreateJarDialog(),
+      builder: (context) => const JarDialog(),
     );
 
     // If the user didn't cancel and the request is valid

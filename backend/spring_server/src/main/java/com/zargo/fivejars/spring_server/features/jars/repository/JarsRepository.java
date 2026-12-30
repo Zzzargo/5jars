@@ -10,16 +10,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface JarsRepository extends JpaRepository<Jar, UUID> {
-    List<Jar> findAllByOwnerId(UUID ownerId);
+    // Deleted jars stay in the table for traceability, so every method must leave them out
+
+    List<Jar> findAllByOwnerIdAndDeletedAtIsNull(UUID ownerId);
 
     // The methods below lock the rows until the end of the transaction. Any change to an existing jar must read it
     // through them, otherwise two simultaneous operations could overwrite each other
 
     // Ordered so that two simultaneous distributions lock the jars in the same order and can't deadlock
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<Jar> findAllWithLockByOwnerIdOrderById(UUID ownerId);
+    List<Jar> findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(UUID ownerId);
 
     // The extra condition for the owner ID is mandatory for security
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Jar> findWithLockByIdAndOwnerId(UUID id, UUID ownerId);
+    Optional<Jar> findWithLockByIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID ownerId);
 }

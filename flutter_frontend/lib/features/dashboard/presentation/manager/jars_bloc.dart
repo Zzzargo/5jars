@@ -36,7 +36,7 @@ class JarsBloc extends Bloc<JarsEvent, JarsState> {
 
       emit(JarsLoading());
 
-      final result = await _client.createJar(event.createRequest);
+      final result = await _client.createJar(event.request);
 
       switch (result) {
         case ResourceSuccess s:
@@ -46,6 +46,55 @@ class JarsBloc extends Bloc<JarsEvent, JarsState> {
           // Keep showing the jars, a rejected one is not a loading failure
           emit(previousState);
           notificationService.showError(e.message);
+      }
+    });
+
+    on<JarEditRequested>((event, emit) async {
+      final result = await _client.updateJar(event.jarId, event.request);
+
+      switch (result) {
+        case ResourceSuccess<JarModel> _:
+          final currentState = state;
+          if (currentState is JarsLoadSuccess) {
+            // Create a new list with the updated jar replaced
+            final updatedList = currentState.jars.map((j) {
+              return j.id == result.data.id ? result.data : j;
+            }).toList();
+
+            emit(JarsLoadSuccess(updatedList));
+
+            // The transactions show the name of their jar
+            final TransactionsBloc transactionsBloc =
+                serviceLocator<TransactionsBloc>();
+            transactionsBloc.add(TransactionsFetchRequested());
+          }
+          break;
+
+        case ResourceError<JarModel> e:
+          notificationService.showError(e.message);
+          break;
+      }
+    });
+
+    on<JarDeleteRequested>((event, emit) async {
+      final result = await _client.deleteJar(event.jarId);
+
+      switch (result) {
+        case ResourceSuccess<void> _:
+          final currentState = state;
+          if (currentState is JarsLoadSuccess) {
+            final remainingJars = currentState.jars
+                .where((j) => j.id != event.jarId)
+                .toList();
+
+            emit(JarsLoadSuccess(remainingJars));
+          }
+          notificationService.showSuccess('Jar deleted');
+          break;
+
+        case ResourceError<void> e:
+          notificationService.showError(e.message);
+          break;
       }
     });
 

@@ -1,22 +1,39 @@
 import 'package:decimal/decimal.dart';
-import 'package:five_jars_ultra/features/dashboard/dtos/create_jar_request.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
+import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/form_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/input_fields/coefficient_field.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/input_fields/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
-class CreateJarDialog extends StatefulWidget {
-  const CreateJarDialog({super.key});
+/// Creates a new jar or, if one is given, edits it
+class JarDialog extends StatefulWidget {
+  final JarModel? jar;
+
+  const JarDialog({super.key, this.jar});
 
   @override
-  State<CreateJarDialog> createState() => _CreateJarDialogState();
+  State<JarDialog> createState() => _JarDialogState();
 }
 
-class _CreateJarDialogState extends State<CreateJarDialog> {
+class _JarDialogState extends State<JarDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descController = TextEditingController();
   final _coeffController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+
+    final jar = widget.jar;
+    if (jar != null) {
+      _nameController.text = jar.name;
+      _descController.text = jar.description ?? '';
+      _coeffController.text = (jar.coefficient * Decimal.fromInt(100))
+          .toString();
+    }
+  }
 
   @override
   void dispose() {
@@ -28,10 +45,12 @@ class _CreateJarDialogState extends State<CreateJarDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.jar != null;
+
     return FormDialog(
-      title: "New Jar",
-      confirmText: "Create",
-      onConfirm: _submitCreateJarRequest,
+      title: isEditing ? "Edit Jar" : "New Jar",
+      confirmText: isEditing ? "Save" : "Create",
+      onConfirm: _submitJarRequest,
       child: Form(
         key: _formKey,
         child: Column(
@@ -55,10 +74,10 @@ class _CreateJarDialogState extends State<CreateJarDialog> {
     );
   }
 
-  void _submitCreateJarRequest() {
+  void _submitJarRequest() {
     if (_formKey.currentState!.validate()) {
       // Return the request directly from the dialog
-      final request = CreateJarRequest(
+      final request = JarRequest(
         name: _nameController.text.trim(),
         description: _descController.text.trim(),
         coefficient:

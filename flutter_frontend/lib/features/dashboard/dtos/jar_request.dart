@@ -1,11 +1,13 @@
 import 'package:decimal/decimal.dart';
 
-class CreateJarRequest {
+/// The fields of a jar that the user can choose, both when creating and when
+/// editing it
+class JarRequest {
   String name;
   String description;
   Decimal coefficient;
 
-  CreateJarRequest({
+  JarRequest({
     required this.coefficient,
     required this.description,
     required this.name,

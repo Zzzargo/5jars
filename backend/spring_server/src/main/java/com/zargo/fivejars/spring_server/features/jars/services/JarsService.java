@@ -3,7 +3,9 @@ package com.zargo.fivejars.spring_server.features.jars.services;
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
-import com.zargo.fivejars.spring_server.features.jars.dtos.CreateJarRequest;
+import com.zargo.fivejars.spring_server.features.audit.models.AuditAction;
+import com.zargo.fivejars.spring_server.features.audit.services.AuditService;
+import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
@@ -11,6 +13,7 @@ import com.zargo.fivejars.spring_server.features.transactions.models.Transaction
 import com.zargo.fivejars.spring_server.features.jars.repository.JarsRepository;
 import com.zargo.fivejars.spring_server.features.transactions.repository.TransactionsRepository;
 import com.zargo.fivejars.spring_server.features.users.models.User;
+import com.zargo.fivejars.spring_server.features.users.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,6 +24,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,21 +36,25 @@ import java.util.UUID;
 public class JarsService {
     private final JarsRepository jarsRepository;
     private final TransactionsRepository transactionsRepository;
+    private final UserRepository userRepository;
+    private final AuditService auditService;
     private final CobolEngine cobolEngine;
 
     public List<Jar> getJars(final UUID ownerId) {
-        return jarsRepository.findAllByOwnerId(ownerId);
+        return jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(ownerId);
     }
 
     @Transactional
-    public Jar createJar(final CreateJarRequest request, final User owner) {
+    public Jar createJar(final JarRequest request, final User owner) {
         log.info(
                 "Creating new jar '{}' for user '{}' with coefficient {}",
                 request.name(), owner.getUsername(), request.coefficient()
         );
 
+        userRepository.findWithLockById(owner.getId());
+
         // Validate coefficients sum
-        List<Jar> currentJars = jarsRepository.findAllByOwnerId(owner.getId());
+        List<Jar> currentJars = jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(owner.getId());
         BigDecimal totalCoeff = currentJars.stream()
                 .map(Jar::getCoefficient)
                 .reduce(request.coefficient(), BigDecimal::add);
@@ -65,7 +73,70 @@ public class JarsService {
                 .createdAt(Instant.now())
                 .build();
 
+        Jar savedJar = jarsRepository.save(jar);
+        auditService.record(
+                owner.getId(), AuditAction.JAR_CREATED, savedJar.getId(), null, auditedFields(savedJar)
+        );
+        return savedJar;
+    }
+
+    @Transactional
+    public Jar updateJar(final UUID jarId, final User user, final JarRequest request) {
+        userRepository.findWithLockById(user.getId());
+
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
+                () -> new ResourceNotFoundException("Jar not found")
+        );
+
+        // Validate coefficients sum, with the new coefficient instead of the current one
+        BigDecimal totalCoeff = jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(user.getId()).stream()
+                .filter(other -> !other.getId().equals(jarId))
+                .map(Jar::getCoefficient)
+                .reduce(request.coefficient(), BigDecimal::add);
+
+        // Jars already over 100% can still be renamed or lowered
+        boolean isRaised = request.coefficient().compareTo(jar.getCoefficient()) > 0;
+        if (isRaised && totalCoeff.compareTo(BigDecimal.ONE) > 0) {
+            throw new BusinessLogicException("Jar coefficients must not sum up to more than 100%");
+        }
+
+        final Map<String, Object> before = auditedFields(jar);
+
+        jar.setName(request.name());
+        jar.setDescription(request.description());
+        jar.setCoefficient(request.coefficient());
+
+        auditService.record(user.getId(), AuditAction.JAR_UPDATED, jarId, before, auditedFields(jar));
+
         return jarsRepository.save(jar);
+    }
+
+    /**
+     * Hides the jar instead of erasing it, so its transactions can still be traced.
+     */
+    @Transactional
+    public void deleteJar(final UUID jarId, final User user) {
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
+                () -> new ResourceNotFoundException("Jar not found")
+        );
+
+        if (jar.getBalance().signum() != 0) {
+            throw new BusinessLogicException("Only empty jars can be deleted. Withdraw the money first");
+        }
+
+        jar.setDeletedAt(Instant.now());
+        jarsRepository.save(jar);
+        auditService.record(user.getId(), AuditAction.JAR_DELETED, jarId, auditedFields(jar), null);
+        log.info("User '{}' deleted jar '{}' ({})", user.getUsername(), jar.getName(), jarId);
+    }
+
+    // The balance is left out because the transactions already trace it
+    private static Map<String, Object> auditedFields(final Jar jar) {
+        final Map<String, Object> fields = new HashMap<>();  // Unlike Map.of, allows a null description
+        fields.put("name", jar.getName());
+        fields.put("description", jar.getDescription());
+        fields.put("coefficient", jar.getCoefficient());
+        return fields;
     }
 
     @Transactional
@@ -76,7 +147,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't distribute a negative income");
         }
 
-        List<Jar> jars = jarsRepository.findAllWithLockByOwnerIdOrderById(user.getId());
+        List<Jar> jars = jarsRepository.findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(user.getId());
 
         // Validate coefficients sum
         BigDecimal totalCoeff = jars.stream()
@@ -140,7 +211,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't deposit a negative amount");
         }
 
-        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(jarId, user.getId()).orElseThrow(
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
         );
 
@@ -171,7 +242,7 @@ public class JarsService {
             throw new BusinessLogicException("Can't withdraw a negative amount");
         }
 
-        Jar jar = jarsRepository.findWithLockByIdAndOwnerId(accId, user.getId()).orElseThrow(
+        Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(accId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
         );
 

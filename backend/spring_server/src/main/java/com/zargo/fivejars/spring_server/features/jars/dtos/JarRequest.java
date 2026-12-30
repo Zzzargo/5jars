@@ -3,7 +3,8 @@ package com.zargo.fivejars.spring_server.features.jars.dtos;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
-public record CreateJarRequest(
+// The fields of a jar that its owner can choose, both when creating and when editing it
+public record JarRequest(
         @NotBlank(message = "Jar name is required")
         @Size(max = 100, message = "Jar name must be under 100 characters")
         String name,
