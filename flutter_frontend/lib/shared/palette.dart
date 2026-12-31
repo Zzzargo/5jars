@@ -53,7 +53,6 @@ class Palette {
   // ----------------- Light Theme ---------------------------------------------
   static const Color lightPrimary = Color(0xFF7B2CBF);
   static const Color lightOnPrimary = Colors.white;
-  static const Color lightPrimaryDeep = Color(0xFF5A1E91);
 
   static const Color lightPrimaryContainer = Color(0xFFE4D3F4);
   static const Color lightOnPrimaryContainer = Color(0xFF3D1263);
@@ -94,6 +93,10 @@ class Palette {
   static const Color lightInversePrimary = Color(0xFFC49BF0);
   static const Color lightInverseSurface = Color(0xFF1D1B21);
   static const Color lightOnInverseSurface = Color(0xFFF1EFF4);
+
+  // Behind the logo, on the login, register and splash screens
+  static const Color primaryDeep = Color(0xFF5A1E91);
+  static const Color primaryDeepest = Color(0xFF34115A);
 
   // For happy moments, like income
   static const Color honey = Color(0xFFF2B84B);
