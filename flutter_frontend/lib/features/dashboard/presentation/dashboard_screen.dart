@@ -1,12 +1,10 @@
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_bloc.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_state.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
-import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_distribution_view.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_view.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/distribute_income_dialog.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/manager/total_balance_view.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
@@ -34,7 +32,7 @@ class DashboardScreen extends StatelessWidget {
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 32),
-                    child: JarsDistributionView(),
+                    child: TotalBalanceView(),
                   ),
                 ),
                 SliverPadding(
@@ -62,13 +60,6 @@ class DashboardScreen extends StatelessWidget {
           'My Jars',
           style: tt.headlineMedium?.copyWith(color: cs.onSurface),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Distribute income',
-            onPressed: () => _onDistributeIncome(context),
-            icon: Icon(Icons.payments, color: cs.tertiary, size: 32),
-          ),
-        ],
         leading: IconButton(
           icon: const Icon(Icons.menu),
           onPressed: () => Scaffold.of(context).openDrawer(),
@@ -79,7 +70,7 @@ class DashboardScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.all(16.0),
-              child: JarsDistributionView(),
+              child: TotalBalanceView(),
             ),
           ),
           SliverPadding(
@@ -105,18 +96,6 @@ class DashboardScreen extends StatelessWidget {
     // If the user didn't cancel and the request is valid
     if (request != null && context.mounted) {
       context.read<JarsBloc>().add(NewJarRequested(request));
-    }
-  }
-
-  void _onDistributeIncome(BuildContext context) async {
-    final MoneyOpRequest? request = await showDialog<MoneyOpRequest>(
-      context: context,
-      builder: (context) => const DistributeIncomeDialog(),
-    );
-
-    // If the user didn't cancel and the request is valid
-    if (request != null && context.mounted) {
-      context.read<JarsBloc>().add(DistributeIncomeRequested(request));
     }
   }
 
@@ -154,40 +133,10 @@ class DashboardScreen extends StatelessWidget {
             ),
             const Spacer(),
             if (isDesktop)
-              Row(
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: () => _onNewJar(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: cs.primary,
-                      foregroundColor: cs.onPrimary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 16,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add New Jar'),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => _onDistributeIncome(context),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: Icon(Icons.payments, color: cs.tertiary),
-                    label: const Text('Distribute Income'),
-                  ),
-                ],
+              OutlinedButton.icon(
+                onPressed: () => _onNewJar(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add New Jar'),
               ),
           ],
         ),

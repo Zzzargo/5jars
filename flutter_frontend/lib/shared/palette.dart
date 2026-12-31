@@ -116,7 +116,6 @@ class Palette {
     Color(0xFFC98BDB), // Orchid
     Color(0xFFB9977E), // Clay
   ];
-  static const Color onJar = Color(0xFF17131F);
 
   // Semantic Colors. White text is readable on them
   static const Color success = Color(0xFF1B7A48);
