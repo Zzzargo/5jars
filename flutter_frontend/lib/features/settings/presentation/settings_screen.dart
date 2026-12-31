@@ -22,7 +22,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             Text(
               'Settings',
-              style: tt.displayMedium?.copyWith(color: cs.onSecondaryContainer),
+              style: tt.displayMedium?.copyWith(color: cs.onSurface),
             ),
             const SizedBox(height: 24),
             const Expanded(
@@ -45,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
         elevation: 0,
         title: Text(
           'Settings',
-          style: tt.headlineMedium?.copyWith(color: cs.onSecondaryContainer),
+          style: tt.headlineMedium?.copyWith(color: cs.onSurface),
         ),
         leading: IconButton(
           icon: const Icon(Icons.menu),

@@ -76,7 +76,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           children: [
             Text(
               'Transactions',
-              style: tt.displayMedium?.copyWith(color: cs.onSecondaryContainer),
+              style: tt.displayMedium?.copyWith(color: cs.onSurface),
             ),
             const SizedBox(height: 24),
             Row(
@@ -121,7 +121,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         elevation: 0,
         title: Text(
           'Transactions',
-          style: tt.headlineMedium?.copyWith(color: cs.onSecondaryContainer),
+          style: tt.headlineMedium?.copyWith(color: cs.onSurface),
         ),
         leading: IconButton(
           icon: const Icon(Icons.menu),
@@ -179,8 +179,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
             label: Text(filters.descending ? "Newest first" : "Oldest first"),
             style: TextButton.styleFrom(
-              foregroundColor: cs.primary,
-              backgroundColor: cs.primary.withValues(alpha: 0.08),
+              foregroundColor: cs.secondary,
+              backgroundColor: cs.secondary.withValues(alpha: 0.08),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               enabledMouseCursor: SystemMouseCursors.click,
               shape: RoundedRectangleBorder(
@@ -309,7 +309,7 @@ class _FilterDropdown<T> extends StatelessWidget {
           decoration: BoxDecoration(
             color: cs.surfaceContainerLow,
             borderRadius: buttonRadius,
-            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
+            border: Border.all(color: cs.outlineVariant),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -320,7 +320,7 @@ class _FilterDropdown<T> extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: tt.labelSmall?.copyWith(color: cs.primary),
+                    style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                   Text(displayValue, style: tt.labelMedium),
                 ],

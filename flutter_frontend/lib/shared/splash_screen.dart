@@ -43,9 +43,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 48),
             CircularProgressIndicator(
               strokeWidth: 3,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                Theme.of(context).colorScheme.primary,
-              ),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           ],
         ),

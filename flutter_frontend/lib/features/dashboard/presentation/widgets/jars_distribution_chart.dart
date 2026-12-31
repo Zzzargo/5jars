@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/jar_colors.dart';
+import 'package:five_jars_ultra/shared/palette.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,32 +10,10 @@ class JarsDistributionChart extends StatelessWidget {
 
   const JarsDistributionChart({super.key, required this.jars});
 
-  List<Color> generateChartColors(BuildContext context, int count) {
-    final cs = Theme.of(context).colorScheme;
-
-    // Convert thr theme's primary color to HSV to match the vibe
-    final HSVColor baseHsv = HSVColor.fromColor(cs.primary);
-
-    return List.generate(count, (index) {
-      // Distribute hues evenly across the color wheel (360 degrees)
-      double hue = (baseHsv.hue + (index * (360 / count))) % 360;
-
-      return HSVColor.fromAHSV(
-        1.0,
-        hue,
-        // Keep saturation and value adapted to dark/light mode
-        baseHsv.saturation.clamp(
-          0.4,
-          0.7,
-        ), // Keeps it from getting too washed out or neon
-        baseHsv.value.clamp(0.6, 0.9), // Keeps contrast highly visible
-      ).toColor();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    final List<Color> chartColors = generateChartColors(context, jars.length);
+    final colorsById = jarColors(jars);
+    final chartColors = [for (final jar in jars) colorsById[jar.id]!];
     final cs = Theme.of(context).colorScheme;
 
     return LayoutBuilder(
@@ -44,9 +24,9 @@ class JarsDistributionChart extends StatelessWidget {
           height: isCompact ? 420 : 260,
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest.withValues(alpha: 0.3),
+            color: cs.surfaceContainer,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.2)),
+            border: Border.all(color: cs.outlineVariant),
           ),
           child: isCompact
               ? _buildVerticalLayout(context, chartColors, cs)
@@ -149,7 +129,7 @@ class JarsDistributionChart extends StatelessWidget {
         titleStyle: const TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.bold,
-          color: Colors.white,
+          color: Palette.onJar,
         ),
       );
     }).toList();

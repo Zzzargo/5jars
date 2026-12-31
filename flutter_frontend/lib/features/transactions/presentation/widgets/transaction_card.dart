@@ -2,7 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/features/transactions/models/transaction_model.dart';
 import 'package:five_jars_ultra/features/transactions/models/transaction_type.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
-import 'package:five_jars_ultra/shared/palette.dart';
+import 'package:five_jars_ultra/shared/money_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -16,6 +16,7 @@ class TransactionCard extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
+    final money = MoneyColors.of(context);
 
     final currencyFormat = NumberFormat.currency(
       symbol: 'RON ',
@@ -51,7 +52,7 @@ class TransactionCard extends StatelessWidget {
                 child: Icon(
                   Icons.circle,
                   size: 16,
-                  color: isPositive ? Palette.success : Palette.error,
+                  color: isPositive ? money.moneyIn : money.moneyOut,
                 ),
               ),
               const SizedBox(width: 12),
@@ -66,9 +67,7 @@ class TransactionCard extends StatelessWidget {
                       verticalOffset: 12,
                       child: Text(
                         transaction.jarName,
-                        style: tt.titleMedium?.copyWith(
-                          color: cs.primaryContainer,
-                        ),
+                        style: tt.titleMedium?.copyWith(color: cs.onSurface),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -99,7 +98,7 @@ class TransactionCard extends StatelessWidget {
                 '${isGood ? '+' : '-'}${currencyFormat.format(double.parse(transaction.amount.toString()))}',
                 style: tt.labelMedium?.copyWith(
                   fontFeatures: AppTextStyles.amountFeatures,
-                  color: isGood ? Palette.success : Palette.error,
+                  color: isGood ? money.moneyIn : money.moneyOut,
                 ),
               ),
             ],

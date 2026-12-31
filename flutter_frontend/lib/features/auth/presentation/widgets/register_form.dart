@@ -98,7 +98,7 @@ class _RegisterFormState extends State<RegisterForm> {
                     style: TextStyle(
                       fontFamily: AppTextStyles.titleFont,
                       fontSize: 32,
-                      color: cs.primary,
+                      color: cs.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
@@ -108,7 +108,7 @@ class _RegisterFormState extends State<RegisterForm> {
                     'Sign up to get started',
                     style: TextStyle(
                       fontSize: 18,
-                      color: Colors.grey.shade600,
+                      color: cs.onSurfaceVariant,
                       fontWeight: FontWeight.w400,
                     ),
                     textAlign: TextAlign.center,
@@ -287,7 +287,7 @@ class _RegisterFormState extends State<RegisterForm> {
                               child: CircularProgressIndicator(
                                 strokeWidth: 3.5,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  cs.primary,
+                                  cs.secondary,
                                 ),
                               ),
                             )
@@ -312,7 +312,7 @@ class _RegisterFormState extends State<RegisterForm> {
                             "Already have an account? ",
                             style: TextStyle(
                               fontSize: 14,
-                              color: cs.primary,
+                              color: cs.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                             textAlign: TextAlign.center,

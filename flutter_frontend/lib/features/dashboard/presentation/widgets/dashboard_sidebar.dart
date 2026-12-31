@@ -23,14 +23,14 @@ class DashboardSidebar extends StatelessWidget {
       children: [
         Icon(
           Icons.view_in_ar_outlined,
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.secondary,
           size: 36,
         ),
         const SizedBox(width: 12),
         Text(
           'Five Jars',
           style: theme.textTheme.displayMedium?.copyWith(
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.secondary,
             fontSize: 34,
           ),
         ),
@@ -137,17 +137,15 @@ class _SidebarItem extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          tileColor: isActive
-              ? cs.primary.withValues(alpha: 0.2)
-              : Colors.transparent,
+          tileColor: isActive ? cs.secondaryContainer : Colors.transparent,
           leading: Icon(
             icon,
-            color: isActive ? cs.primary : cs.onSurfaceVariant,
+            color: isActive ? cs.secondary : cs.onSurfaceVariant,
           ),
           title: Text(
             label,
             style: TextStyle(
-              color: isActive ? cs.primary : cs.onSurfaceVariant,
+              color: isActive ? cs.secondary : cs.onSurfaceVariant,
               fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
             ),
           ),

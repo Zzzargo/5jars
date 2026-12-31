@@ -18,6 +18,8 @@ import 'package:five_jars_ultra/features/transactions/presentation/manager/trans
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_event.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/app_theme.dart';
+import 'package:five_jars_ultra/shared/money_colors.dart';
+import 'package:five_jars_ultra/shared/palette.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,9 +28,15 @@ import 'package:intl/intl.dart';
 
 class JarCard extends StatelessWidget {
   final JarModel jar;
+  final Color color;
   final VoidCallback? onTap;
 
-  const JarCard({super.key, required this.jar, this.onTap});
+  const JarCard({
+    super.key,
+    required this.jar,
+    this.color = Palette.jarViolet,
+    this.onTap,
+  });
 
   void _onDeposit(BuildContext context) async {
     final MoneyOpRequest? request = await showDialog<MoneyOpRequest>(
@@ -86,8 +94,11 @@ class JarCard extends StatelessWidget {
                 child: Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: cs.primary,
-                      child: Icon(Icons.account_balance_wallet_rounded),
+                      backgroundColor: color,
+                      child: const Icon(
+                        Icons.account_balance_wallet_rounded,
+                        color: Palette.onJar,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -133,7 +144,7 @@ class JarCard extends StatelessWidget {
                   Text(
                     currencyFormat.format(balance),
                     style: tt.labelLarge?.copyWith(
-                      color: cs.primary,
+                      color: MoneyColors.of(context).balance,
                       fontFeatures: AppTextStyles.amountFeatures,
                     ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/jar_colors.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jar_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +16,8 @@ class JarsGrid extends StatelessWidget {
       );
     }
 
+    final colors = jarColors(jars);
+
     return SliverGrid(
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 450,
@@ -23,7 +26,8 @@ class JarsGrid extends StatelessWidget {
         mainAxisExtent: 120, // Fixed height for each card to prevent overflow
       ),
       delegate: SliverChildBuilderDelegate(
-        (context, index) => JarCard(jar: jars[index]),
+        (context, index) =>
+            JarCard(jar: jars[index], color: colors[jars[index].id]!),
         childCount: jars.length,
       ),
     );

@@ -9,6 +9,8 @@ class JarsDistributionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     return BlocBuilder<JarsBloc, JarsState>(
       builder: (context, state) {
         if (state is JarsLoadSuccess && state.jars.isNotEmpty) {
@@ -19,15 +21,13 @@ class JarsDistributionView extends StatelessWidget {
         return Container(
           height: 240,
           decoration: BoxDecoration(
-            color: Theme.of(
-              context,
-            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
+            color: cs.surfaceContainer,
             borderRadius: BorderRadius.circular(24),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
               "Waiting for account data...",
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: cs.onSurfaceVariant),
             ),
           ),
         );

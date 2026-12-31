@@ -80,7 +80,7 @@ class _LoginFormState extends State<LoginForm> {
                     style: TextStyle(
                       fontFamily: AppTextStyles.titleFont,
                       fontSize: 32,
-                      color: cs.primary,
+                      color: cs.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
@@ -90,7 +90,7 @@ class _LoginFormState extends State<LoginForm> {
                     'Log in to continue',
                     style: TextStyle(
                       fontSize: 18,
-                      color: Colors.grey.shade600,
+                      color: cs.onSurfaceVariant,
                       fontWeight: FontWeight.w400,
                     ),
                     textAlign: TextAlign.center,
@@ -178,7 +178,7 @@ class _LoginFormState extends State<LoginForm> {
                               child: CircularProgressIndicator(
                                 strokeWidth: 3.5,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  cs.primary,
+                                  cs.secondary,
                                 ),
                               ),
                             )
@@ -203,7 +203,7 @@ class _LoginFormState extends State<LoginForm> {
                             "Don't have an account? ",
                             style: TextStyle(
                               fontSize: 14,
-                              color: cs.primary,
+                              color: cs.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                             textAlign: TextAlign.center,

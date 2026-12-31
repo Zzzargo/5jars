@@ -15,20 +15,27 @@ class NotificationService {
     _show(message, Palette.warning, Icons.warning_amber_rounded);
   }
 
-  void _show(String message, Color color, IconData icon) {
+  /// Honey instead of green, because income is a happy moment
+  void showIncome(String message) {
+    _show(message, Palette.honey, Icons.payments, foreground: Palette.onHoney);
+  }
+
+  void _show(
+    String message,
+    Color color,
+    IconData icon, {
+    Color foreground = Colors.white,
+  }) {
     snackbarKey.currentState?.showSnackBar(
       SnackBar(
         backgroundColor: color,
         content: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, color: Palette.darkOnPrimary, size: 28),
+            Icon(icon, color: foreground, size: 28),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: Palette.darkOnPrimary),
-              ),
+              child: Text(message, style: TextStyle(color: foreground)),
             ),
           ],
         ),

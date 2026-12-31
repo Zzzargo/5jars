@@ -12,10 +12,8 @@ class BrandingBackground extends StatelessWidget {
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final List<Color> lightColors = [
-      cs.primary.withValues(alpha: 0.7),
-      cs.surface,
-    ];
+    // Purple up to the edges, because the text on top is white
+    final List<Color> lightColors = [cs.primary, Palette.lightPrimaryDeep];
 
     final List<Color> darkColors = [
       cs.primary.withValues(alpha: 0.25),

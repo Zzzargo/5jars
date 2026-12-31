@@ -60,13 +60,13 @@ class DashboardScreen extends StatelessWidget {
         elevation: 0,
         title: Text(
           'My Jars',
-          style: tt.headlineMedium?.copyWith(color: cs.onSecondaryContainer),
+          style: tt.headlineMedium?.copyWith(color: cs.onSurface),
         ),
         actions: [
           IconButton(
             tooltip: 'Distribute income',
             onPressed: () => _onDistributeIncome(context),
-            icon: Icon(Icons.payments, color: cs.primary, size: 32),
+            icon: Icon(Icons.payments, color: cs.tertiary, size: 32),
           ),
         ],
         leading: IconButton(
@@ -144,7 +144,7 @@ class DashboardScreen extends StatelessWidget {
                 Text(
                   nickname ?? 'Unknown User',
                   style: TextStyle(
-                    color: cs.primary,
+                    color: cs.onSurface,
                     fontFamily: AppTextStyles.titleFont,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -184,7 +184,7 @@ class DashboardScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: const Icon(Icons.payments),
+                    icon: Icon(Icons.payments, color: cs.tertiary),
                     label: const Text('Distribute Income'),
                   ),
                 ],

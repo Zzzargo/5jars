@@ -27,12 +27,13 @@ class TransactionsView extends StatelessWidget {
             child: Center(
               child: Column(
                 children: [
-                  const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Error: ${state.message}',
-                    style: const TextStyle(color: Colors.white),
+                  Icon(
+                    Icons.error_outline,
+                    color: Theme.of(context).colorScheme.error,
+                    size: 48,
                   ),
+                  const SizedBox(height: 16),
+                  Text('Error: ${state.message}'),
                 ],
               ),
             ),

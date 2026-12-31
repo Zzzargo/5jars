@@ -1,4 +1,5 @@
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
+import 'package:five_jars_ultra/shared/money_colors.dart';
 import 'package:five_jars_ultra/shared/palette.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,12 @@ class AppTheme {
       secondaryContainer: Palette.darkSecondaryContainer,
       onSecondaryContainer: Palette.darkOnSecondaryContainer,
 
+      // Tertiary: honey, for income
+      tertiary: Palette.darkTertiary,
+      onTertiary: Palette.darkOnTertiary,
+      tertiaryContainer: Palette.darkTertiaryContainer,
+      onTertiaryContainer: Palette.darkOnTertiaryContainer,
+
       // Surface
       surface: Palette.darkSurface,
       onSurface: Palette.darkOnSurface,
@@ -36,8 +43,8 @@ class AppTheme {
       outlineVariant: Palette.darkBorderSubtle,
 
       // Semantic
-      error: Palette.error,
-      onError: Palette.onError,
+      error: Palette.darkError,
+      onError: Palette.darkOnError,
       errorContainer: Palette.darkErrorContainer,
       onErrorContainer: Palette.darkOnErrorContainer,
 
@@ -67,6 +74,12 @@ class AppTheme {
       onSecondary: Palette.lightOnSecondary,
       secondaryContainer: Palette.lightSecondaryContainer,
       onSecondaryContainer: Palette.lightOnSecondaryContainer,
+
+      // Tertiary: honey, for income
+      tertiary: Palette.lightTertiary,
+      onTertiary: Palette.lightOnTertiary,
+      tertiaryContainer: Palette.lightTertiaryContainer,
+      onTertiaryContainer: Palette.lightOnTertiaryContainer,
 
       // Surface
       surface: Palette.lightSurface,
@@ -107,6 +120,7 @@ class AppTheme {
       colorScheme: colorScheme,
       fontFamily: AppTextStyles.bodyFont,
       textTheme: textTheme,
+      extensions: [isDark ? MoneyColors.dark : MoneyColors.light],
       scaffoldBackgroundColor: colorScheme.surface,
       splashColor: colorScheme.primary.withAlpha(30),
       highlightColor: colorScheme.primary.withAlpha(10),
@@ -132,10 +146,7 @@ class AppTheme {
         shadowColor: colorScheme.shadow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: colorScheme.outline.withAlpha(isDark ? 50 : 80),
-            width: 1,
-          ),
+          side: BorderSide(color: colorScheme.outlineVariant, width: 1),
         ),
         margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       ),
@@ -158,7 +169,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
+          borderSide: BorderSide(color: colorScheme.secondary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -169,11 +180,11 @@ class AppTheme {
           borderSide: BorderSide(color: colorScheme.error, width: 2),
         ),
         labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
-        floatingLabelStyle: TextStyle(color: colorScheme.primary),
+        floatingLabelStyle: TextStyle(color: colorScheme.secondary),
         hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
         prefixIconColor: WidgetStateColor.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
-            return colorScheme.primary;
+            return colorScheme.secondary;
           }
           return colorScheme.onSurfaceVariant;
         }),
@@ -217,9 +228,9 @@ class AppTheme {
       // ── Text Buttons ────────────────────────
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
-          foregroundColor: WidgetStateProperty.all(colorScheme.primary),
+          foregroundColor: WidgetStateProperty.all(colorScheme.secondary),
           overlayColor: WidgetStateProperty.all(
-            colorScheme.primary.withAlpha(30),
+            colorScheme.secondary.withAlpha(30),
           ),
           textStyle: WidgetStateProperty.all(textTheme.labelLarge),
           shape: WidgetStateProperty.all(
@@ -231,16 +242,16 @@ class AppTheme {
       // ── Outlined Buttons ────────────────────
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
-          foregroundColor: WidgetStateProperty.all(colorScheme.primary),
+          foregroundColor: WidgetStateProperty.all(colorScheme.secondary),
           side: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.focused) ||
                 states.contains(WidgetState.pressed)) {
-              return BorderSide(color: colorScheme.primary, width: 2);
+              return BorderSide(color: colorScheme.secondary, width: 2);
             }
             return BorderSide(color: colorScheme.outline, width: 1.5);
           }),
           overlayColor: WidgetStateProperty.all(
-            colorScheme.primary.withAlpha(20),
+            colorScheme.secondary.withAlpha(20),
           ),
           shape: WidgetStateProperty.all(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -257,7 +268,7 @@ class AppTheme {
         contentTextStyle: textTheme.bodyLarge?.copyWith(
           color: colorScheme.onSecondaryContainer,
         ),
-        actionTextColor: colorScheme.primary,
+        actionTextColor: colorScheme.secondary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 6,
@@ -265,7 +276,7 @@ class AppTheme {
 
       // ── Divider ─────────────────────────────
       dividerTheme: DividerThemeData(
-        color: colorScheme.outline,
+        color: colorScheme.outlineVariant,
         thickness: 1,
         space: 3,
       ),
@@ -284,10 +295,9 @@ class AppTheme {
 
       // ── List Tile ───────────────────────────
       listTileTheme: ListTileThemeData(
-        tileColor: colorScheme.secondaryContainer,
-        selectedTileColor: colorScheme.primaryContainer.withAlpha(60),
-        selectedColor: colorScheme.primary,
-        iconColor: colorScheme.onSecondaryContainer,
+        selectedTileColor: colorScheme.secondaryContainer,
+        selectedColor: colorScheme.secondary,
+        iconColor: colorScheme.onSurfaceVariant,
         titleTextStyle: textTheme.bodyLarge?.copyWith(
           color: colorScheme.onSurface,
         ),
@@ -299,12 +309,12 @@ class AppTheme {
       ),
 
       // ── Icon ────────────────────────────────
-      iconTheme: IconThemeData(color: colorScheme.primary, size: 24),
-      primaryIconTheme: IconThemeData(color: colorScheme.primary, size: 24),
+      iconTheme: IconThemeData(color: colorScheme.secondary, size: 24),
+      primaryIconTheme: IconThemeData(color: colorScheme.secondary, size: 24),
 
       // ── Progress Indicator ──────────────────
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: colorScheme.primary,
+        color: colorScheme.secondary,
         linearTrackColor: colorScheme.primaryContainer.withAlpha(60),
         circularTrackColor: colorScheme.primaryContainer.withAlpha(40),
       ),
@@ -318,13 +328,13 @@ class AppTheme {
         indicatorColor: colorScheme.secondaryContainer,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: colorScheme.primary);
+            return IconThemeData(color: colorScheme.secondary);
           }
           return IconThemeData(color: colorScheme.onSurfaceVariant);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return textTheme.labelLarge?.copyWith(color: colorScheme.primary);
+            return textTheme.labelLarge?.copyWith(color: colorScheme.secondary);
           }
           return textTheme.labelLarge?.copyWith(
             color: colorScheme.onSurfaceVariant,
@@ -409,7 +419,7 @@ class AppTheme {
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colorScheme.outline, width: 2),
+          border: Border.all(color: colorScheme.outlineVariant),
           boxShadow: [
             BoxShadow(
               color: isDark
@@ -442,7 +452,7 @@ class AppTheme {
             if (states.contains(WidgetState.selected)) {
               return colorScheme.onPrimary;
             }
-            return colorScheme.onSecondaryContainer;
+            return colorScheme.onSurfaceVariant;
           }),
         ),
       ),
