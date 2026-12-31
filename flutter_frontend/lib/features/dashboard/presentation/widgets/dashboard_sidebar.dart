@@ -7,6 +7,7 @@ import 'package:five_jars_ultra/features/dashboard/presentation/widgets/sidebar_
 import 'package:five_jars_ultra/features/transactions/models/transactions_filters.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_event.dart';
+import 'package:five_jars_ultra/shared/widgets/jar_logo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -21,11 +22,7 @@ class DashboardSidebar extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          Icons.view_in_ar_outlined,
-          color: theme.colorScheme.secondary,
-          size: 36,
-        ),
+        JarLogo(color: theme.colorScheme.secondary, size: 36),
         const SizedBox(width: 12),
         Text(
           'Five Jars',

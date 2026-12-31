@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Neutral backgrounds, purple for what can be tapped or is selected, honey for
-/// income. Primary is only for filled areas: on dark backgrounds it's too dark
-/// for text and icons, which use secondary instead
+/// income and the logo. Primary is only for filled areas: on dark backgrounds
+/// it's too dark for text and icons, which use secondary instead
 class Palette {
   Palette._();
 
@@ -98,6 +98,7 @@ class Palette {
   // For happy moments, like income
   static const Color honey = Color(0xFFF2B84B);
   static const Color onHoney = Color(0xFF2B1D05);
+  static const Color logoLidOnLight = Color(0xFFE0A030);
 
   // Jars. Without red and green, which mean money going out and in, and without
   // yellow, which would look like honey
