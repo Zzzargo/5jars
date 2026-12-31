@@ -16,6 +16,7 @@ import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/
 import 'package:five_jars_ultra/features/transactions/models/transactions_filters.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_event.dart';
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
@@ -131,7 +132,10 @@ class JarCard extends StatelessWidget {
                   // Balance
                   Text(
                     currencyFormat.format(balance),
-                    style: tt.labelLarge?.copyWith(color: cs.primary),
+                    style: tt.labelLarge?.copyWith(
+                      color: cs.primary,
+                      fontFeatures: AppTextStyles.amountFeatures,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Row(

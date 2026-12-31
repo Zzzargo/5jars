@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/features/transactions/models/transaction_model.dart';
 import 'package:five_jars_ultra/features/transactions/models/transaction_type.dart';
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/palette.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -97,7 +98,7 @@ class TransactionCard extends StatelessWidget {
               Text(
                 '${isGood ? '+' : '-'}${currencyFormat.format(double.parse(transaction.amount.toString()))}',
                 style: tt.labelMedium?.copyWith(
-                  fontFamily: 'monospace',
+                  fontFeatures: AppTextStyles.amountFeatures,
                   color: isGood ? Palette.success : Palette.error,
                 ),
               ),

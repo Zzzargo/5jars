@@ -121,7 +121,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         elevation: 0,
         title: Text(
           'Transactions',
-          style: tt.displayMedium?.copyWith(color: cs.onSecondaryContainer),
+          style: tt.headlineMedium?.copyWith(color: cs.onSecondaryContainer),
         ),
         leading: IconButton(
           icon: const Icon(Icons.menu),

@@ -45,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
         elevation: 0,
         title: Text(
           'Settings',
-          style: tt.displayMedium?.copyWith(color: cs.onSecondaryContainer),
+          style: tt.headlineMedium?.copyWith(color: cs.onSecondaryContainer),
         ),
         leading: IconButton(
           icon: const Icon(Icons.menu),

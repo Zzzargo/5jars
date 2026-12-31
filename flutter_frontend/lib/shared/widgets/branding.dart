@@ -1,3 +1,4 @@
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/palette.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +21,7 @@ class Branding extends StatelessWidget {
         Text(
           '5 Jars',
           style: TextStyle(
+            fontFamily: AppTextStyles.titleFont,
             fontSize: 56,
             color: color,
             fontWeight: FontWeight.bold,

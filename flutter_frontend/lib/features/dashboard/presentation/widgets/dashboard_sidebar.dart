@@ -31,7 +31,7 @@ class DashboardSidebar extends StatelessWidget {
           'Five Jars',
           style: theme.textTheme.displayMedium?.copyWith(
             color: theme.colorScheme.primary,
-            fontSize: 40,
+            fontSize: 34,
           ),
         ),
       ],

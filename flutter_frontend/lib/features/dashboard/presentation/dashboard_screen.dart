@@ -9,6 +9,7 @@ import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_vie
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/distribute_income_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -59,7 +60,7 @@ class DashboardScreen extends StatelessWidget {
         elevation: 0,
         title: Text(
           'My Jars',
-          style: tt.displayMedium?.copyWith(color: cs.onSecondaryContainer),
+          style: tt.headlineMedium?.copyWith(color: cs.onSecondaryContainer),
         ),
         actions: [
           IconButton(
@@ -144,6 +145,7 @@ class DashboardScreen extends StatelessWidget {
                   nickname ?? 'Unknown User',
                   style: TextStyle(
                     color: cs.primary,
+                    fontFamily: AppTextStyles.titleFont,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),

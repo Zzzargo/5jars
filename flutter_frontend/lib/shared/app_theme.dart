@@ -105,6 +105,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      fontFamily: AppTextStyles.bodyFont,
       textTheme: textTheme,
       scaffoldBackgroundColor: colorScheme.surface,
       splashColor: colorScheme.primary.withAlpha(30),

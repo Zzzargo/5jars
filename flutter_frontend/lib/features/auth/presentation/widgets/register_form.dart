@@ -5,6 +5,7 @@ import 'package:five_jars_ultra/features/auth/presentation/manager/register/regi
 import 'package:five_jars_ultra/features/auth/presentation/manager/register/register_state.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_bloc.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_event.dart';
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -95,6 +96,7 @@ class _RegisterFormState extends State<RegisterForm> {
                   Text(
                     'Create Account',
                     style: TextStyle(
+                      fontFamily: AppTextStyles.titleFont,
                       fontSize: 32,
                       color: cs.primary,
                       fontWeight: FontWeight.bold,
