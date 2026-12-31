@@ -5,6 +5,7 @@ import 'package:five_jars_ultra/features/auth/presentation/manager/register/regi
 import 'package:five_jars_ultra/features/auth/presentation/manager/register/register_state.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_bloc.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_event.dart';
+import 'package:five_jars_ultra/features/auth/presentation/widgets/auth_form_buttons.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -269,81 +270,16 @@ class _RegisterFormState extends State<RegisterForm> {
                     onFieldSubmitted: (_) => _onRegisterSubmit(),
                   ),
                   const SizedBox(height: 24),
-                  FractionallySizedBox(
-                    widthFactor: 0.4,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : _onRegisterSubmit,
-
-                      style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        elevation: 3,
-                      ),
-                      child: isLoading
-                          ? SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3.5,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  cs.secondary,
-                                ),
-                              ),
-                            )
-                          : const Text(
-                              'Register',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                    ),
+                  AuthSubmitButton(
+                    label: 'Register',
+                    isLoading: isLoading,
+                    onPressed: _onRegisterSubmit,
                   ),
-                  const SizedBox(height: 14),
-                  FractionallySizedBox(
-                    widthFactor: 0.95,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            "Already have an account? ",
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: cs.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.visible,
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Flexible(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              context.go('/login');
-                            },
-                            style: ElevatedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              elevation: 2,
-                            ),
-                            child: const Text(
-                              "Log In",
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.visible,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 12),
+                  AuthSwitchLink(
+                    question: "Already have an account?",
+                    linkLabel: 'Log In',
+                    onPressed: () => context.go('/login'),
                   ),
                 ],
               ),
