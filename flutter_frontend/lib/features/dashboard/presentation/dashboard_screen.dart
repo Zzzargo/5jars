@@ -1,11 +1,7 @@
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_bloc.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_state.dart';
-import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_view.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/total_balance_view.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +24,7 @@ class DashboardScreen extends StatelessWidget {
           Expanded(
             child: CustomScrollView(
               slivers: [
-                _buildHeader(context, isDesktop: true),
+                _buildHeader(context),
                 const SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 32),
@@ -79,27 +75,10 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: cs.primary,
-        onPressed: () => _onNewJar(context),
-        child: Icon(Icons.add, color: cs.onPrimary),
-      ),
     );
   }
 
-  void _onNewJar(BuildContext context) async {
-    final JarRequest? request = await showDialog<JarRequest>(
-      context: context,
-      builder: (context) => const JarDialog(),
-    );
-
-    // If the user didn't cancel and the request is valid
-    if (request != null && context.mounted) {
-      context.read<JarsBloc>().add(NewJarRequested(request));
-    }
-  }
-
-  Widget _buildHeader(BuildContext context, {required bool isDesktop}) {
+  Widget _buildHeader(BuildContext context) {
     final state = context.watch<AuthSessionBloc>().state;
     final String? nickname = switch (state) {
       AuthSessionAuthenticated(:final user) => user.nickname,
@@ -111,33 +90,22 @@ class DashboardScreen extends StatelessWidget {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.all(32.0),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Welcome back,',
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16),
-                ),
-                Text(
-                  nickname ?? 'Unknown User',
-                  style: TextStyle(
-                    color: cs.onSurface,
-                    fontFamily: AppTextStyles.titleFont,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
+            Text(
+              'Welcome back,',
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16),
             ),
-            const Spacer(),
-            if (isDesktop)
-              OutlinedButton.icon(
-                onPressed: () => _onNewJar(context),
-                icon: const Icon(Icons.add),
-                label: const Text('Add New Jar'),
+            Text(
+              nickname ?? 'Unknown User',
+              style: TextStyle(
+                color: cs.onSurface,
+                fontFamily: AppTextStyles.titleFont,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
               ),
+            ),
           ],
         ),
       ),
