@@ -7,9 +7,11 @@ import com.zargo.fivejars.spring_server.features.audit.models.AuditAction;
 import com.zargo.fivejars.spring_server.features.audit.services.AuditService;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
+import com.zargo.fivejars.spring_server.features.jars.dtos.TransferRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.jars.repository.JarsRepository;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
+import com.zargo.fivejars.spring_server.features.transactions.models.TransactionType;
 import com.zargo.fivejars.spring_server.features.transactions.repository.TransactionsRepository;
 import com.zargo.fivejars.spring_server.features.users.models.User;
 import com.zargo.fivejars.spring_server.features.users.repository.UserRepository;
@@ -207,9 +209,9 @@ public class JarsServiceTest {
     @DisplayName("Deposit Tests")
     class DepositTests {
 
-        @ParameterizedTest(name = "Deposit should reject negative amount: {0}")
-        @ValueSource(strings = {"-0.01", "-1.00", "-500.00"})
-        void depositShouldRejectNegativeAmounts(String invalidAmount) {
+        @ParameterizedTest(name = "Deposit should reject zero or negative amount: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01", "-500.00"})
+        void depositShouldRejectNonPositiveAmounts(String invalidAmount) {
             MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(invalidAmount), "Test");
 
             assertThrows(BusinessLogicException.class, () ->
@@ -243,10 +245,10 @@ public class JarsServiceTest {
     @DisplayName("Withdraw Operations")
     class WithdrawTests {
 
-        @ParameterizedTest(name = "Withdraw should reject negative amount: {0}")
-        @ValueSource(strings = {"-0.01", "-10.00"})
-        void withdrawShouldRejectNegativeAmounts(String negativeAmount) {
-            MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(negativeAmount), "Invalid");
+        @ParameterizedTest(name = "Withdraw should reject zero or negative amount: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01", "-10.00"})
+        void withdrawShouldRejectNonPositiveAmounts(String invalidAmount) {
+            MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(invalidAmount), "Invalid");
 
             assertThrows(BusinessLogicException.class, () ->
                     jarsService.withdraw(testJarId, testUser, request));
@@ -288,8 +290,106 @@ public class JarsServiceTest {
     }
 
     @Nested
+    @DisplayName("Transfers")
+    class TransferTests {
+        private Jar otherJar;
+
+        @BeforeEach
+        void setUpOtherJar() {
+            this.otherJar = Jar.builder().id(UUID.randomUUID()).balance(new BigDecimal("10.50")).owner(testUser).build();
+        }
+
+        private void mockLockedJars(Jar... jars) {
+            when(jarsRepository.findAllWithLockByIdInAndOwnerIdAndDeletedAtIsNullOrderById(
+                    List.of(testJarId, otherJar.getId()), testUser.getId()
+            )).thenReturn(List.of(jars));
+        }
+
+        private TransferRequest request(String amount) {
+            return new TransferRequest(otherJar.getId(), new BigDecimal(amount), "Rent");
+        }
+
+        @ParameterizedTest(name = "Transfer: Should move the money when the giving jar is locked first: {0}")
+        @ValueSource(booleans = {true, false})
+        void transferShouldMoveMoney(boolean isFromFirst) {
+            if (isFromFirst) mockLockedJars(testJar, otherJar);
+            else mockLockedJars(otherJar, testJar);
+            when(jarsRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            List<Jar> result = jarsService.transfer(testJarId, testUser, request("200.00"));
+
+            assertEquals(List.of(testJar, otherJar), result);
+            assertEquals(new BigDecimal("0.00"), testJar.getBalance());
+            assertEquals(new BigDecimal("210.50"), otherJar.getBalance());
+
+            ArgumentCaptor<Transaction> txCaptor = ArgumentCaptor.forClass(Transaction.class);
+            verify(transactionsRepository, times(2)).save(txCaptor.capture());
+            Transaction out = txCaptor.getAllValues().getFirst();
+            Transaction in = txCaptor.getAllValues().getLast();
+            assertEquals(TransactionType.TRANSFER_OUT, out.getType());
+            assertSame(testJar, out.getAffectedJar());
+            assertEquals(TransactionType.TRANSFER_IN, in.getType());
+            assertSame(otherJar, in.getAffectedJar());
+            assertNotNull(out.getCorrelationId());
+            assertEquals(out.getCorrelationId(), in.getCorrelationId());
+        }
+
+        @Test
+        @DisplayName("Transfer: Should reject when balance is insufficient")
+        void transferShouldRejectInsufficientFunds() {
+            mockLockedJars(testJar, otherJar);
+
+            assertThrows(BusinessLogicException.class, () ->
+                    jarsService.transfer(testJarId, testUser, request("200.01")));
+
+            assertEquals(new BigDecimal("200.00"), testJar.getBalance());
+            verifyNoInteractions(transactionsRepository);
+        }
+
+        @ParameterizedTest(name = "Transfer should reject zero or negative amount: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01"})
+        void transferShouldRejectNonPositiveAmounts(String invalidAmount) {
+            assertThrows(BusinessLogicException.class, () ->
+                    jarsService.transfer(testJarId, testUser, request(invalidAmount)));
+
+            verifyNoInteractions(jarsRepository, transactionsRepository);
+        }
+
+        @Test
+        @DisplayName("Transfer: Should reject the same jar on both sides")
+        void transferShouldRejectSameJar() {
+            TransferRequest request = new TransferRequest(testJarId, BigDecimal.ONE, null);
+
+            assertThrows(BusinessLogicException.class, () -> jarsService.transfer(testJarId, testUser, request));
+
+            verifyNoInteractions(jarsRepository, transactionsRepository);
+        }
+
+        @Test
+        @DisplayName("Transfer: Either jar not found or of another user (BOLA) must throw ResourceNotFoundException")
+        void transferShouldThrowWhenAJarIsNotFoundOrWrongOwner() {
+            mockLockedJars(testJar);
+
+            assertThrows(ResourceNotFoundException.class, () ->
+                    jarsService.transfer(testJarId, testUser, request("1.00")));
+
+            verifyNoInteractions(transactionsRepository);
+        }
+    }
+
+    @Nested
     @DisplayName("Income Distribution Operations")
     class IncomeDistributionTests {
+
+        @ParameterizedTest(name = "Distribute should reject zero or negative income: {0}")
+        @ValueSource(strings = {"0", "0.00", "-0.01"})
+        void distributeShouldRejectNonPositiveIncome(String invalidAmount) {
+            MoneyOpRequest request = new MoneyOpRequest(new BigDecimal(invalidAmount), "Nothing");
+
+            assertThrows(BusinessLogicException.class, () -> jarsService.distributeIncome(testUser, request));
+
+            verifyNoInteractions(jarsRepository, transactionsRepository);
+        }
 
         @Test
         @DisplayName("Distribute: Should fail if jar coefficients do not sum to exactly 1.00")

@@ -1,12 +1,14 @@
 package com.zargo.fivejars.spring_server.features.jars.services;
 
 import com.zargo.fivejars.spring_server.cobol_bridge.CobolEngine;
+import com.zargo.fivejars.spring_server.cobol_bridge.IncomeShare;
 import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.ResourceNotFoundException;
 import com.zargo.fivejars.spring_server.features.audit.models.AuditAction;
 import com.zargo.fivejars.spring_server.features.audit.services.AuditService;
 import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
+import com.zargo.fivejars.spring_server.features.jars.dtos.TransferRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
 import com.zargo.fivejars.spring_server.features.transactions.models.TransactionType;
@@ -20,12 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -139,13 +137,17 @@ public class JarsService {
         return fields;
     }
 
+    private static void requirePositive(final BigDecimal amount) {
+        if (amount.signum() <= 0) {
+            throw new BusinessLogicException("Amount must be greater than 0");
+        }
+    }
+
     @Transactional
     public List<Jar> distributeIncome(final User user, final MoneyOpRequest request) {
         final BigDecimal totalAmount = request.amount();
 
-        if (totalAmount.compareTo(new BigDecimal("0")) < 0) {
-            throw new BusinessLogicException("Can't distribute a negative income");
-        }
+        requirePositive(totalAmount);
 
         List<Jar> jars = jarsRepository.findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(user.getId());
 
@@ -160,11 +162,17 @@ public class JarsService {
 
         UUID correlationId = UUID.randomUUID(); // Same correlation ID for all transactions
 
-        final Map<Jar, BigDecimal> shares = splitIncome(totalAmount, jars);
+        // In the same order as the jars
+        final List<IncomeShare> shares = cobolEngine.distribute(
+                totalAmount,
+                jars.stream().map(Jar::getBalance).toList(),
+                jars.stream().map(Jar::getCoefficient).toList()
+        );
 
-        for (Jar jar : jars) {
-            BigDecimal share = shares.get(jar);
-            jar.setBalance(jar.getBalance().add(share));
+        for (int i = 0; i < jars.size(); i++) {
+            final Jar jar = jars.get(i);
+            final BigDecimal share = shares.get(i).share();
+            jar.setBalance(shares.get(i).newBalance());
 
             // Save the transaction
             Transaction tx = Transaction.builder()
@@ -183,33 +191,11 @@ public class JarsService {
         return jarsRepository.saveAll(jars);
     }
 
-    /**
-     * Splits the income by coefficient (share = total * coefficient). The shares always add up to the total:
-     * they are rounded down to whole cents and the jar with the biggest coefficient gets the leftover ones.
-     */
-    private Map<Jar, BigDecimal> splitIncome(final BigDecimal totalAmount, final List<Jar> jars) {
-        // Compares the keys by identity because Jar doesn't implement equals
-        final Map<Jar, BigDecimal> shares = new IdentityHashMap<>();
-        BigDecimal leftover = totalAmount;
-
-        for (Jar jar : jars) {
-            BigDecimal share = totalAmount.multiply(jar.getCoefficient()).setScale(2, RoundingMode.DOWN);
-            shares.put(jar, share);
-            leftover = leftover.subtract(share);
-        }
-
-        final Jar biggestJar = Collections.max(jars, Comparator.comparing(Jar::getCoefficient));
-        shares.merge(biggestJar, leftover, BigDecimal::add);
-        return shares;
-    }
-
     @Transactional
     public Jar deposit(final UUID jarId, final User user, final MoneyOpRequest request) {
         final BigDecimal amount = request.amount();
 
-        if (amount.compareTo(new BigDecimal("0")) < 0) {
-            throw new BusinessLogicException("Can't deposit a negative amount");
-        }
+        requirePositive(amount);
 
         Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(jarId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
@@ -238,9 +224,7 @@ public class JarsService {
     public Jar withdraw(final UUID accId, final User user, final MoneyOpRequest request) {
         final BigDecimal amount = request.amount();
 
-        if (amount.compareTo(new BigDecimal("0")) < 0) {
-            throw new BusinessLogicException("Can't withdraw a negative amount");
-        }
+        requirePositive(amount);
 
         Jar jar = jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(accId, user.getId()).orElseThrow(
                 () -> new ResourceNotFoundException("Jar not found")
@@ -250,7 +234,7 @@ public class JarsService {
             throw new BusinessLogicException("Not enough balance");
         }
 
-        jar.setBalance(jar.getBalance().subtract(amount));
+        jar.setBalance(cobolEngine.withdraw(jar.getBalance(), amount));
 
         Transaction transaction = Transaction.builder()
                 .initiator(user)
@@ -265,5 +249,49 @@ public class JarsService {
         transactionsRepository.save(transaction);
 
         return jarsRepository.save(jar);
+    }
+
+    /**
+     * Moves money between two jars of the same user.
+     * @return the updated jars: first the one that gave the money, then the one that received it
+     */
+    @Transactional
+    public List<Jar> transfer(final UUID fromJarId, final User user, final TransferRequest request) {
+        final UUID toJarId = request.toJarId();
+        final BigDecimal amount = request.amount();
+
+        if (fromJarId.equals(toJarId)) {
+            throw new BusinessLogicException("Can't transfer money to the same jar");
+        }
+        requirePositive(amount);
+
+        // Both are locked with a single query, see the repository
+        final List<Jar> jars = jarsRepository.findAllWithLockByIdInAndOwnerIdAndDeletedAtIsNullOrderById(
+                List.of(fromJarId, toJarId), user.getId()
+        );
+        if (jars.size() != 2) {
+            throw new ResourceNotFoundException("Jar not found");
+        }
+        final boolean isFromFirst = jars.getFirst().getId().equals(fromJarId);
+        final Jar fromJar = isFromFirst ? jars.getFirst() : jars.getLast();
+        final Jar toJar = isFromFirst ? jars.getLast() : jars.getFirst();
+
+        if (fromJar.getBalance().compareTo(amount) < 0) {
+            throw new BusinessLogicException("Not enough balance");
+        }
+
+        fromJar.setBalance(cobolEngine.withdraw(fromJar.getBalance(), amount));
+        toJar.setBalance(cobolEngine.deposit(toJar.getBalance(), amount));
+
+        final Transaction.TransactionBuilder transaction = Transaction.builder()
+                .initiator(user)
+                .amount(amount)
+                .description(request.description())
+                .createdAt(Instant.now())
+                .correlationId(UUID.randomUUID()); // Links the two transactions
+        transactionsRepository.save(transaction.affectedJar(fromJar).type(TransactionType.TRANSFER_OUT).build());
+        transactionsRepository.save(transaction.affectedJar(toJar).type(TransactionType.TRANSFER_IN).build());
+
+        return jarsRepository.saveAll(List.of(fromJar, toJar));
     }
 }

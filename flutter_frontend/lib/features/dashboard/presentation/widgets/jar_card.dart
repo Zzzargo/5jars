@@ -3,12 +3,15 @@ import 'package:five_jars_ultra/core/config/injection_container.dart';
 import 'package:five_jars_ultra/core/config/router/routes.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/transfer_request.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_state.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/delete_jar_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/deposit_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/transfer_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/withdraw_dialog.dart';
 import 'package:five_jars_ultra/features/transactions/models/transactions_filters.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
@@ -180,12 +183,30 @@ class _CardActionIconButton extends StatelessWidget {
   }
 }
 
-enum _JarAction { history, edit, delete }
+enum _JarAction { history, transfer, edit, delete }
 
 class _JarActionsMenu extends StatelessWidget {
   final JarModel jar;
 
   const _JarActionsMenu({required this.jar});
+
+  List<JarModel> _otherJars(BuildContext context) {
+    final state = context.read<JarsBloc>().state;
+    if (state is! JarsLoadSuccess) return [];
+    return state.jars.where((j) => j.id != jar.id).toList();
+  }
+
+  void _onTransfer(BuildContext context) async {
+    final otherJars = _otherJars(context);
+    final TransferRequest? request = await showDialog<TransferRequest>(
+      context: context,
+      builder: (context) => TransferDialog(fromJar: jar, otherJars: otherJars),
+    );
+
+    if (request != null && context.mounted) {
+      context.read<JarsBloc>().add(JarTransferRequested(jar.id, request));
+    }
+  }
 
   void _onEdit(BuildContext context) async {
     final JarRequest? request = await showDialog<JarRequest>(
@@ -234,6 +255,9 @@ class _JarActionsMenu extends StatelessWidget {
             context.go(AppRoutes.transactions);
             break;
 
+          case _JarAction.transfer:
+            _onTransfer(context);
+            break;
           case _JarAction.edit:
             _onEdit(context);
             break;
@@ -251,6 +275,16 @@ class _JarActionsMenu extends StatelessWidget {
           tt: tt,
           cs: cs,
         ),
+        // Moving money needs another jar
+        if (_otherJars(context).isNotEmpty)
+          _menuItem(
+            context,
+            value: _JarAction.transfer,
+            icon: Icons.swap_horiz_rounded,
+            label: 'Transfer',
+            tt: tt,
+            cs: cs,
+          ),
         _menuItem(
           context,
           value: _JarAction.edit,

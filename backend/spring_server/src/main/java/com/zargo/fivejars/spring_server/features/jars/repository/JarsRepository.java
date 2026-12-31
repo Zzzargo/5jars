@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,9 +18,13 @@ public interface JarsRepository extends JpaRepository<Jar, UUID> {
     // The methods below lock the rows until the end of the transaction. Any change to an existing jar must read it
     // through them, otherwise two simultaneous operations could overwrite each other
 
-    // Ordered so that two simultaneous distributions lock the jars in the same order and can't deadlock
+    // The methods for several jars are ordered so that simultaneous operations lock them in the same order and can't
+    // deadlock
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Jar> findAllWithLockByOwnerIdAndDeletedAtIsNullOrderById(UUID ownerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Jar> findAllWithLockByIdInAndOwnerIdAndDeletedAtIsNullOrderById(Collection<UUID> ids, UUID ownerId);
 
     // The extra condition for the owner ID is mandatory for security
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -55,7 +55,14 @@ class _DistributeIncomeDialogState extends State<DistributeIncomeDialog> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
               ],
-              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+              validator: (v) {
+                if (v == null || v.isEmpty) return 'Required';
+                final amount = Decimal.tryParse(v);
+                if (amount == null || amount <= Decimal.zero) {
+                  return 'Enter a valid amount';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 16),
             TextFormField(

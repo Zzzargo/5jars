@@ -1,5 +1,6 @@
 import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/transfer_request.dart';
 
 sealed class JarsEvent {}
 
@@ -38,6 +39,13 @@ class JarWithdrawRequested extends JarsEvent {
   final String jarId;
 
   JarWithdrawRequested(this.jarId, this.request);
+}
+
+class JarTransferRequested extends JarsEvent {
+  final TransferRequest request;
+  final String fromJarId;
+
+  JarTransferRequested(this.fromJarId, this.request);
 }
 
 class DistributeIncomeRequested extends JarsEvent {

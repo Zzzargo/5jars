@@ -4,6 +4,7 @@ import 'package:five_jars_ultra/core/common/resource.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
+import 'package:five_jars_ultra/features/dashboard/dtos/transfer_request.dart';
 
 class JarsClient {
   final ApiHttpClient _apiClient;
@@ -73,6 +74,28 @@ class JarsClient {
         request.toJson(),
       );
       return ResourceSuccess(JarModel.fromJson(response.data));
+    } on ApiException catch (e) {
+      return ResourceError(e.message, errorCode: e.statusCode);
+    } catch (e) {
+      return ResourceError('An unexpected error occurred: $e');
+    }
+  }
+
+  /// Returns both updated jars
+  Future<Resource<List<JarModel>>> transfer(
+    String fromJarId,
+    TransferRequest request,
+  ) async {
+    try {
+      final response = await _apiClient.post(
+        '/jars/$fromJarId/transfer',
+        request.toJson(),
+      );
+      final data = response.data as List<dynamic>;
+      final List<JarModel> jars = data
+          .map((json) => JarModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+      return ResourceSuccess(jars);
     } on ApiException catch (e) {
       return ResourceError(e.message, errorCode: e.statusCode);
     } catch (e) {

@@ -1,5 +1,6 @@
 package com.zargo.fivejars.spring_server.cobol_bridge;
 
+import com.zargo.fivejars.spring_server.common.exceptions.BusinessLogicException;
 import com.zargo.fivejars.spring_server.common.exceptions.CobolExecutionException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +12,8 @@ import java.lang.invoke.MethodHandle;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 @Component
 @Slf4j
@@ -23,6 +26,17 @@ public class CobolEngine implements SmartLifecycle {
     private static final int COMP3_NUMS_DECIMALS = 2;
     private static final int COMP3_NUMS_BYTELEN = (COMP3_NUMS_DIGITS + 1) / 2;
 
+    // Coefficients are S9(1)V9(4) => 5 digits + 1 sign = 6 / 2 = 3 bytes
+    private static final int COEFFICIENT_DIGITS = 5;
+    private static final int COEFFICIENT_DECIMALS = 4;
+    private static final int COEFFICIENT_BYTELEN = (COEFFICIENT_DIGITS + 1) / 2;
+
+    // Where the fields of a LK-JAR start in DISTRIBUTE. COBOL puts them one after another, without padding
+    private static final long JAR_COEFFICIENT_OFFSET = COMP3_NUMS_BYTELEN;
+    private static final long JAR_SHARE_OFFSET = JAR_COEFFICIENT_OFFSET + COEFFICIENT_BYTELEN;
+    private static final long JAR_NEW_BALANCE_OFFSET = JAR_SHARE_OFFSET + COMP3_NUMS_BYTELEN;
+    private static final long JAR_BYTELEN = JAR_NEW_BALANCE_OFFSET + COMP3_NUMS_BYTELEN;
+
     // The standard signals are numbered 1-31 on both Linux and macOS
     private static final int MAX_SIGNAL = 31;
     // Intentionally bigger than the C struct sigaction, whose size depends on the OS
@@ -30,6 +44,8 @@ public class CobolEngine implements SmartLifecycle {
 
     private final MethodHandle testStringHandle;
     private final MethodHandle depositHandle;
+    private final MethodHandle withdrawHandle;
+    private final MethodHandle distributeHandle;
 
     // -----------------------------------------------------------------------------------------------------------------
     // Lifecycle: because the COBOL engine calls cob_stop_run() which can ultimately stop the JVM
@@ -55,9 +71,24 @@ public class CobolEngine implements SmartLifecycle {
         final FunctionDescriptor cleanupDescriptor = FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT);
         this.cleanupHandle = linker.downcallHandle(cleanupMemorySegment, cleanupDescriptor);
 
+        // All the programs for money take 3 parameters. The returned int is COBOL's RETURN-CODE
+        final FunctionDescriptor mathProgramDescriptor = FunctionDescriptor.of(
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+        );
+
         this.depositHandle = linker.downcallHandle(
                 loadedLibrariesLookup.find("DEPOSIT").orElseThrow(),
-                FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS)
+                mathProgramDescriptor
+        );
+
+        this.withdrawHandle = linker.downcallHandle(
+                loadedLibrariesLookup.find("WITHDRAW").orElseThrow(),
+                mathProgramDescriptor
+        );
+
+        this.distributeHandle = linker.downcallHandle(
+                loadedLibrariesLookup.find("DISTRIBUTE").orElseThrow(),
+                mathProgramDescriptor
         );
 
         this.testStringHandle = linker.downcallHandle(
@@ -169,28 +200,108 @@ public class CobolEngine implements SmartLifecycle {
     // COBOL must be synchronized, so that only one of them runs at a time
 
     public synchronized BigDecimal deposit(final BigDecimal balance, final BigDecimal amount) throws RuntimeException {
+        return this.calculateBalance(depositHandle, balance, amount);
+    }
+
+    /// Only subtracts: checking that there is enough money is up to the caller
+    public synchronized BigDecimal withdraw(final BigDecimal balance, final BigDecimal amount) throws RuntimeException {
+        return this.calculateBalance(withdrawHandle, balance, amount);
+    }
+
+    /// Calls a program that takes the current balance and an amount, and writes the new balance to its third parameter.
+    /// The program returns 0, or 1 if the new balance has too many digits
+    private BigDecimal calculateBalance(
+            final MethodHandle programHandle, final BigDecimal balance, final BigDecimal amount
+    ) {
         if (balance == null || amount == null) {
             throw new NullPointerException("Balance or amount is null");
         }
+        final int returnCode;
+        final BigDecimal newBalance;
+
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment balanceSeg = arena.allocateFrom(
-                    ValueLayout.JAVA_BYTE, CobolConverter.decimalToComp3(
-                            balance, COMP3_NUMS_DIGITS, COMP3_NUMS_DECIMALS
-                    )
-            );
-            MemorySegment amountSeg = arena.allocateFrom(
-                    ValueLayout.JAVA_BYTE, CobolConverter.decimalToComp3(
-                            amount, COMP3_NUMS_DIGITS, COMP3_NUMS_DECIMALS
-                    )
-            );
+            MemorySegment balanceSeg = arena.allocateFrom(ValueLayout.JAVA_BYTE, moneyToComp3(balance));
+            MemorySegment amountSeg = arena.allocateFrom(ValueLayout.JAVA_BYTE, moneyToComp3(amount));
             MemorySegment resultSeg = arena.allocate(COMP3_NUMS_BYTELEN);
 
-            depositHandle.invokeExact(balanceSeg, amountSeg, resultSeg);
-
-            return CobolConverter.comp3ToDecimal(resultSeg.toArray(ValueLayout.JAVA_BYTE), COMP3_NUMS_DECIMALS);
+            returnCode = (int) programHandle.invokeExact(balanceSeg, amountSeg, resultSeg);
+            newBalance = readMoney(resultSeg, 0);
         } catch (Throwable e) {
             throw new CobolExecutionException(e.getMessage());
         }
+
+        checkReturnCode(returnCode);
+        return newBalance;
+    }
+
+    /**
+     * Splits an income across jars by coefficient. The shares always add up to the income: they are rounded down to
+     * whole cents and the jar with the biggest coefficient gets the leftover ones.
+     * Checking that the coefficients sum to 1 is up to the caller.
+     * @param balances the current balances of the jars
+     * @param coefficients the coefficients of the same jars, in the same order
+     * @return the results, in the same order
+     */
+    public synchronized List<IncomeShare> distribute(
+            final BigDecimal income, final List<BigDecimal> balances, final List<BigDecimal> coefficients
+    ) {
+        final int jarCount = balances.size();
+        if (jarCount == 0 || jarCount != coefficients.size()) {
+            throw new IllegalArgumentException("Each jar needs a balance and a coefficient, and there must be a jar");
+        }
+        final int returnCode;
+        final List<IncomeShare> shares = new ArrayList<>(jarCount);
+
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment incomeSeg = arena.allocateFrom(ValueLayout.JAVA_BYTE, moneyToComp3(income));
+            MemorySegment jarCountSeg = arena.allocateFrom(ValueLayout.JAVA_INT, jarCount);
+            MemorySegment jarsSeg = arena.allocate(JAR_BYTELEN * jarCount);
+
+            for (int i = 0; i < jarCount; i++) {
+                final long jarOffset = i * JAR_BYTELEN;
+                final byte[] coefficient = CobolConverter.decimalToComp3(
+                        coefficients.get(i), COEFFICIENT_DIGITS, COEFFICIENT_DECIMALS
+                );
+                writeBytes(jarsSeg, jarOffset, moneyToComp3(balances.get(i)));
+                writeBytes(jarsSeg, jarOffset + JAR_COEFFICIENT_OFFSET, coefficient);
+            }
+
+            returnCode = (int) distributeHandle.invokeExact(incomeSeg, jarCountSeg, jarsSeg);
+
+            // The results are unusable if the program failed
+            for (int i = 0; returnCode == 0 && i < jarCount; i++) {
+                final long jarOffset = i * JAR_BYTELEN;
+                shares.add(new IncomeShare(
+                        readMoney(jarsSeg, jarOffset + JAR_SHARE_OFFSET),
+                        readMoney(jarsSeg, jarOffset + JAR_NEW_BALANCE_OFFSET)
+                ));
+            }
+        } catch (Throwable e) {
+            throw new CobolExecutionException(e.getMessage());
+        }
+
+        checkReturnCode(returnCode);
+        return shares;
+    }
+
+    private static void checkReturnCode(final int returnCode) {
+        if (returnCode != 0) {
+            throw new BusinessLogicException("A jar can't hold more than 9,999,999,999,999.99");
+        }
+    }
+
+    private static byte[] moneyToComp3(final BigDecimal value) {
+        return CobolConverter.decimalToComp3(value, COMP3_NUMS_DIGITS, COMP3_NUMS_DECIMALS);
+    }
+
+    private static BigDecimal readMoney(final MemorySegment segment, final long offset) {
+        return CobolConverter.comp3ToDecimal(
+                segment.asSlice(offset, COMP3_NUMS_BYTELEN).toArray(ValueLayout.JAVA_BYTE), COMP3_NUMS_DECIMALS
+        );
+    }
+
+    private static void writeBytes(final MemorySegment segment, final long offset, final byte[] bytes) {
+        MemorySegment.copy(bytes, 0, segment, ValueLayout.JAVA_BYTE, offset, bytes.length);
     }
 
     public synchronized String checkString() {

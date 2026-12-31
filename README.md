@@ -1,13 +1,13 @@
 # Five Jars Ultra
 
-Money management app inspired by the Jewish method. Split your income across jars, each taking its own percentage, then deposit, withdraw and keep track of every transaction.
+Money management app inspired by the Jewish method. Split your income across jars, each taking its own percentage, then deposit, withdraw, transfer between jars and keep track of every transaction.
 
 ## Tech Stack
 
 - Frontend: Flutter. A cross-platform UI framework in Dart that allows to build beautiful and responsive apps for mobile, web, and desktop from a single codebase
 - Backend API: Spring Boot, the Holy Grail. A mature Java framework that simplifies building production-ready applications with a vast ecosystem of libraries.
 - Database: PostgreSQL. A powerful open-source relational database known for its reliability and feature set.
-- COBOL kernel. This is the star of the show. Money math written in COBOL, compiled with GnuCOBOL into a shared library and called directly from the JVM through Java's Foreign Function & Memory API. I just wanted to prove that it's possible to integrate legacy technologies into modern architectures. Deposits already run on it; withdrawals and income distribution are still done in Java.
+- COBOL kernel. This is the star of the show. Money math written in COBOL, compiled with GnuCOBOL into a shared library and called directly from the JVM through Java's Foreign Function & Memory API. I just wanted to prove that it's possible to integrate legacy technologies into modern architectures. Deposits, withdrawals, transfers and income distribution all run on it.
 
 ## Project Structure
 
