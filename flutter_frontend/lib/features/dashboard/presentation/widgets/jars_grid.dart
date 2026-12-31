@@ -1,5 +1,6 @@
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/jar_colors.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/jar_fullness.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jar_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,7 @@ class JarsGrid extends StatelessWidget {
     }
 
     final colors = jarColors(jars);
+    final fullness = jarFullness(jars);
 
     return SliverGrid(
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
@@ -25,11 +27,14 @@ class JarsGrid extends StatelessWidget {
         crossAxisSpacing: 16,
         mainAxisExtent: 120, // Fixed height for each card to prevent overflow
       ),
-      delegate: SliverChildBuilderDelegate(
-        (context, index) =>
-            JarCard(jar: jars[index], color: colors[jars[index].id]!),
-        childCount: jars.length,
-      ),
+      delegate: SliverChildBuilderDelegate((context, index) {
+        final jar = jars[index];
+        return JarCard(
+          jar: jar,
+          color: colors[jar.id]!,
+          fullness: fullness[jar.id]!,
+        );
+      }, childCount: jars.length),
     );
   }
 }

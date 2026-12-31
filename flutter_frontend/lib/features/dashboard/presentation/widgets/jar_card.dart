@@ -13,28 +13,33 @@ import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/transfer_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/withdraw_dialog.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jar_icon.dart';
 import 'package:five_jars_ultra/features/transactions/models/transactions_filters.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_event.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/app_theme.dart';
 import 'package:five_jars_ultra/shared/money_colors.dart';
+import 'package:five_jars_ultra/shared/money_format.dart';
 import 'package:five_jars_ultra/shared/palette.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 class JarCard extends StatelessWidget {
   final JarModel jar;
   final Color color;
+
+  /// How full to draw the jar, from 0 to 1
+  final double fullness;
   final VoidCallback? onTap;
 
   const JarCard({
     super.key,
     required this.jar,
     this.color = Palette.jarViolet,
+    this.fullness = 0.5,
     this.onTap,
   });
 
@@ -62,13 +67,7 @@ class JarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final balance = double.parse(jar.balance.toString());
     final coef = jar.coefficient * Decimal.fromInt(100);
-
-    final currencyFormat = NumberFormat.simpleCurrency(
-      locale: 'ro_MD',
-      name: 'RON',
-    );
 
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
@@ -93,13 +92,7 @@ class JarCard extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      backgroundColor: color,
-                      child: const Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: Palette.onJar,
-                      ),
-                    ),
+                    JarIcon(color: color, fullness: fullness),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -142,13 +135,13 @@ class JarCard extends StatelessWidget {
                 children: [
                   // Balance
                   Text(
-                    currencyFormat.format(balance),
+                    formatMoney(jar.balance),
                     style: tt.labelLarge?.copyWith(
                       color: MoneyColors.of(context).balance,
                       fontFeatures: AppTextStyles.amountFeatures,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     mainAxisSize: MainAxisSize.min,

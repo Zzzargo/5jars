@@ -1,8 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
+import 'package:five_jars_ultra/shared/money_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 class DistributeIncomeDialog extends StatefulWidget {
   const DistributeIncomeDialog({super.key});
@@ -25,11 +25,6 @@ class _DistributeIncomeDialogState extends State<DistributeIncomeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.simpleCurrency(
-      locale: 'ro_MD',
-      name: 'RON',
-    );
-
     return AlertDialog(
       title: const Text('Distribute Income'),
       content: Form(
@@ -46,7 +41,7 @@ class _DistributeIncomeDialogState extends State<DistributeIncomeDialog> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Total Amount',
-                prefixText: '${currencyFormat.currencyName} ',
+                suffixText: currency,
                 border: OutlineInputBorder(),
               ),
               keyboardType: const TextInputType.numberWithOptions(

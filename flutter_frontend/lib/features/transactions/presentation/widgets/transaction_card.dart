@@ -3,6 +3,7 @@ import 'package:five_jars_ultra/features/transactions/models/transaction_model.d
 import 'package:five_jars_ultra/features/transactions/models/transaction_type.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/money_colors.dart';
+import 'package:five_jars_ultra/shared/money_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -18,10 +19,6 @@ class TransactionCard extends StatelessWidget {
     final tt = theme.textTheme;
     final money = MoneyColors.of(context);
 
-    final currencyFormat = NumberFormat.currency(
-      symbol: 'RON ',
-      decimalDigits: 2,
-    );
     final dateFormat = DateFormat('MMM d, yyyy');
     final timeFormat = DateFormat('hh:mm a');
 
@@ -95,7 +92,7 @@ class TransactionCard extends StatelessWidget {
               ),
 
               Text(
-                '${isGood ? '+' : '-'}${currencyFormat.format(double.parse(transaction.amount.toString()))}',
+                '${isGood ? '+' : '-'}${formatMoney(transaction.amount)}',
                 style: tt.labelMedium?.copyWith(
                   fontFeatures: AppTextStyles.amountFeatures,
                   color: isGood ? money.moneyIn : money.moneyOut,
