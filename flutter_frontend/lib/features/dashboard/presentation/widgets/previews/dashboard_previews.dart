@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:five_jars_ultra/features/dashboard/models/jar_color.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jar_card.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jars_grid.dart';
@@ -26,6 +27,7 @@ Widget previewCardsAndEmptyGrid() {
                     name: "Test Card",
                     balance: Decimal.parse("22090509.99"),
                     coefficient: Decimal.parse("25.0"),
+                    color: JarColor.violet,
                     createdAt: DateTime.now(),
                   ),
                 ),
@@ -37,6 +39,7 @@ Widget previewCardsAndEmptyGrid() {
                     name: "Test Card With A Very Long Name",
                     balance: Decimal.parse("2209.00"),
                     coefficient: Decimal.parse("99.99"),
+                    color: JarColor.violet,
                     createdAt: DateTime.now(),
                   ),
                 ),
@@ -82,6 +85,7 @@ List<JarModel> _sampleJars(int count) {
       name: names[i % names.length],
       balance: Decimal.parse(balances[i % balances.length]),
       coefficient: Decimal.parse('${20 + i * 5}.0'),
+      color: JarColor.values[i % JarColor.values.length],
       createdAt: DateTime.now(),
     ),
   );

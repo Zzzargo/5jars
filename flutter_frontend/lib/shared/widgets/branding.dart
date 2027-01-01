@@ -1,4 +1,6 @@
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/palette.dart';
+import 'package:five_jars_ultra/shared/widgets/jar_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
 class Branding extends StatelessWidget {
@@ -15,24 +17,29 @@ class Branding extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.account_balance_wallet_outlined, size: 100, color: color),
+        JarLogo(size: 100, color: color),
         if (!isCompact) const SizedBox(height: 12),
-        Text(
-          '5 Jars',
-          style: TextStyle(
-            fontSize: 56,
-            color: color,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 2,
+        // Shrinks the name on narrow phones instead of wrapping it
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'Five Jars',
+            style: TextStyle(
+              fontFamily: AppTextStyles.titleFont,
+              fontSize: 56,
+              color: color,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2,
+            ),
           ),
         ),
         if (!isCompact) const SizedBox(height: 12),
         Text(
-          'Smart Money Management',
+          'Every coin has its jar',
           style: TextStyle(
             fontSize: 20,
-            color: color.withValues(alpha: 0.7),
-            fontWeight: FontWeight.w300,
+            color: color.withValues(alpha: 0.85),
+            fontWeight: FontWeight.w400,
           ),
         ),
       ],

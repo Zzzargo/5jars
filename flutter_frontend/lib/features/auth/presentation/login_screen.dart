@@ -1,7 +1,7 @@
 import 'package:five_jars_ultra/features/auth/presentation/widgets/login_form.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
 import 'package:five_jars_ultra/shared/widgets/branding.dart';
-import 'package:five_jars_ultra/shared/widgets/branding_background.dart';
+import 'package:five_jars_ultra/shared/widgets/branding_panel.dart';
 import 'package:five_jars_ultra/shared/widgets/theme_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,22 +79,7 @@ class LoginScreen extends StatelessWidget {
       body: Row(
         children: [
           // Left side - Branding section
-          Expanded(
-            flex: 1,
-            child: Hero(
-              tag: "branding_bkgr",
-              child: BrandingBackground(
-                child: Center(
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Branding(
-                      // fillColor: isDark ? cs.secondary : cs.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const Expanded(flex: 1, child: BrandingPanel()),
           // Right side - Login form
           Expanded(
             flex: 1,

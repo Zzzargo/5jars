@@ -4,6 +4,7 @@ import 'package:five_jars_ultra/core/config/router/routes.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/transfer_request.dart';
+import 'package:five_jars_ultra/features/dashboard/models/jar_color.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
@@ -13,21 +14,32 @@ import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/jar_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/transfer_dialog.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dialogs/withdraw_dialog.dart';
+import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jar_icon.dart';
 import 'package:five_jars_ultra/features/transactions/models/transactions_filters.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_event.dart';
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/app_theme.dart';
+import 'package:five_jars_ultra/shared/money_colors.dart';
+import 'package:five_jars_ultra/shared/money_format.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 class JarCard extends StatelessWidget {
   final JarModel jar;
+
+  /// How full to draw the jar, from 0 to 1
+  final double fullness;
   final VoidCallback? onTap;
 
-  const JarCard({super.key, required this.jar, this.onTap});
+  const JarCard({
+    super.key,
+    required this.jar,
+    this.fullness = 0.5,
+    this.onTap,
+  });
 
   void _onDeposit(BuildContext context) async {
     final MoneyOpRequest? request = await showDialog<MoneyOpRequest>(
@@ -53,13 +65,7 @@ class JarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final balance = double.parse(jar.balance.toString());
     final coef = jar.coefficient * Decimal.fromInt(100);
-
-    final currencyFormat = NumberFormat.simpleCurrency(
-      locale: 'ro_MD',
-      name: 'RON',
-    );
 
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
@@ -84,10 +90,7 @@ class JarCard extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      backgroundColor: cs.primary,
-                      child: Icon(Icons.account_balance_wallet_rounded),
-                    ),
+                    JarIcon(color: jar.color.shade, fullness: fullness),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -109,13 +112,19 @@ class JarCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            '$coef% of income',
-                            style: tt.labelSmall?.copyWith(
-                              color: cs.onSurfaceVariant,
+                          Tooltip(
+                            // There isn't always room for the whole phrase
+                            message: '$coef% of income',
+                            waitDuration: const Duration(milliseconds: 500),
+                            verticalOffset: 12,
+                            child: Text(
+                              '$coef%',
+                              style: tt.labelSmall?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -130,10 +139,13 @@ class JarCard extends StatelessWidget {
                 children: [
                   // Balance
                   Text(
-                    currencyFormat.format(balance),
-                    style: tt.labelLarge?.copyWith(color: cs.primary),
+                    formatMoney(jar.balance),
+                    style: tt.labelLarge?.copyWith(
+                      color: MoneyColors.of(context).balance,
+                      fontFeatures: AppTextStyles.amountFeatures,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     mainAxisSize: MainAxisSize.min,
@@ -365,6 +377,7 @@ class _JarCardPreviewWrapperState extends State<_JarCardPreviewWrapper> {
                 name: 'Savings Jar',
                 balance: jarBalance,
                 coefficient: Decimal.parse('0.2'),
+                color: JarColor.violet,
                 createdAt: DateTime.now(),
               ),
             ),

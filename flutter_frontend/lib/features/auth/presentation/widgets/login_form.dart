@@ -5,6 +5,8 @@ import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_
 import 'package:five_jars_ultra/features/auth/presentation/manager/login/login_bloc.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/login/login_event.dart';
 import 'package:five_jars_ultra/features/auth/presentation/manager/login/login_state.dart';
+import 'package:five_jars_ultra/features/auth/presentation/widgets/auth_form_buttons.dart';
+import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -77,8 +79,9 @@ class _LoginFormState extends State<LoginForm> {
                   Text(
                     'Welcome Back',
                     style: TextStyle(
+                      fontFamily: AppTextStyles.titleFont,
                       fontSize: 32,
-                      color: cs.primary,
+                      color: cs.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
@@ -88,7 +91,7 @@ class _LoginFormState extends State<LoginForm> {
                     'Log in to continue',
                     style: TextStyle(
                       fontSize: 18,
-                      color: Colors.grey.shade600,
+                      color: cs.onSurfaceVariant,
                       fontWeight: FontWeight.w400,
                     ),
                     textAlign: TextAlign.center,
@@ -157,84 +160,16 @@ class _LoginFormState extends State<LoginForm> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  FractionallySizedBox(
-                    widthFactor: 0.4,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : _onLoginSubmit,
-
-                      style: ElevatedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        elevation: 3,
-                      ),
-
-                      child: isLoading
-                          ? SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3.5,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  cs.primary,
-                                ),
-                              ),
-                            )
-                          : const Text(
-                              'Log In',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                    ),
+                  AuthSubmitButton(
+                    label: 'Log In',
+                    isLoading: isLoading,
+                    onPressed: _onLoginSubmit,
                   ),
-                  const SizedBox(height: 14),
-                  FractionallySizedBox(
-                    widthFactor: 0.95,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            "Don't have an account? ",
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: cs.primary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.visible,
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Flexible(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              context.go('/register');
-                            },
-
-                            style: ElevatedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              elevation: 2,
-                            ),
-
-                            child: const Text(
-                              "Register",
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.visible,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 12),
+                  AuthSwitchLink(
+                    question: "Don't have an account?",
+                    linkLabel: 'Register',
+                    onPressed: () => context.go('/register'),
                   ),
                 ],
               ),

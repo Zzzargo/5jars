@@ -20,6 +20,9 @@ class TransactionsScreen extends StatefulWidget {
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
+  /// On wide windows, keeps the amounts close to their titles
+  static const double _maxContentWidth = 900;
+
   final _scrollController = ScrollController();
 
   @override
@@ -76,26 +79,33 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           children: [
             Text(
               'Transactions',
-              style: tt.displayMedium?.copyWith(color: cs.onSecondaryContainer),
+              style: tt.displayMedium?.copyWith(color: cs.onSurface),
             ),
             const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _buildFilterBar(context, state),
-                _buildSortArea(context, filters),
-              ],
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _buildFilterBar(context, state),
+                  _buildSortArea(context, filters),
+                ],
+              ),
             ),
-
-            const Divider(height: 16),
 
             Expanded(
               child: CustomScrollView(
                 controller: _scrollController,
-                slivers: [
-                  const TransactionsView(),
-                  const TransactionsMoreIndicator(),
+                slivers: const [
+                  SliverConstrainedCrossAxis(
+                    maxExtent: _maxContentWidth,
+                    sliver: TransactionsView(),
+                  ),
+                  SliverConstrainedCrossAxis(
+                    maxExtent: _maxContentWidth,
+                    sliver: TransactionsMoreIndicator(),
+                  ),
                 ],
               ),
             ),
@@ -121,7 +131,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         elevation: 0,
         title: Text(
           'Transactions',
-          style: tt.displayMedium?.copyWith(color: cs.onSecondaryContainer),
+          style: tt.headlineMedium?.copyWith(color: cs.onSurface),
         ),
         leading: IconButton(
           icon: const Icon(Icons.menu),
@@ -147,7 +157,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               controller: _scrollController,
               slivers: [
                 const SliverPadding(
-                  padding: EdgeInsets.all(16),
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
                   sliver: TransactionsView(),
                 ),
                 const TransactionsMoreIndicator(),
@@ -179,8 +189,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
             label: Text(filters.descending ? "Newest first" : "Oldest first"),
             style: TextButton.styleFrom(
-              foregroundColor: cs.primary,
-              backgroundColor: cs.primary.withValues(alpha: 0.08),
+              foregroundColor: cs.secondary,
+              backgroundColor: cs.secondary.withValues(alpha: 0.08),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               enabledMouseCursor: SystemMouseCursors.click,
               shape: RoundedRectangleBorder(
@@ -309,7 +319,7 @@ class _FilterDropdown<T> extends StatelessWidget {
           decoration: BoxDecoration(
             color: cs.surfaceContainerLow,
             borderRadius: buttonRadius,
-            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
+            border: Border.all(color: cs.outlineVariant),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -320,7 +330,7 @@ class _FilterDropdown<T> extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: tt.labelSmall?.copyWith(color: cs.primary),
+                    style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                   Text(displayValue, style: tt.labelMedium),
                 ],

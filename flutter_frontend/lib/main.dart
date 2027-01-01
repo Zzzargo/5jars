@@ -68,7 +68,7 @@ Future<void> _setUpWindow() async {
     size: Size(1280, 720),
     minimumSize: Size(640, 360),
     center: true,
-    title: 'Five Jars Ultra',
+    title: 'Five Jars',
   );
 
   windowManager.waitUntilReadyToShow(options, () async {
@@ -124,7 +124,7 @@ class AppView extends StatelessWidget {
 
     return MaterialApp.router(
       scaffoldMessengerKey: di.snackbarKey,
-      title: '5 Jars Ultra',
+      title: 'Five Jars',
       routerConfig: router,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

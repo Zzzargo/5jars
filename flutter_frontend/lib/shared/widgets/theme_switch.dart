@@ -16,7 +16,7 @@ class ThemeSwitch extends StatelessWidget {
 
     final color = useAltColor
         ? Colors.white.withValues(alpha: 0.8)
-        : Theme.of(context).colorScheme.primary;
+        : Theme.of(context).colorScheme.secondary;
 
     return IconButton(
       tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',

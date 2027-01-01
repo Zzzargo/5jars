@@ -182,7 +182,7 @@ class JarsBloc extends Bloc<JarsEvent, JarsState> {
       switch (result) {
         case ResourceSuccess<List<JarModel>> s:
           emit(JarsLoadSuccess(s.data));
-          notificationService.showSuccess('Income distributed successfully');
+          notificationService.showIncome('Income distributed successfully');
           final TransactionsBloc transactionsBloc =
               serviceLocator<TransactionsBloc>();
           transactionsBloc.add(TransactionsFetchRequested());

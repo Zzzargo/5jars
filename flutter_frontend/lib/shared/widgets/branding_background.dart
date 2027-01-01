@@ -3,70 +3,30 @@ import 'package:material_ui/material_ui.dart';
 
 class BrandingBackground extends StatelessWidget {
   final Widget child;
+  final BorderRadius? borderRadius;
 
-  const BrandingBackground({super.key, required this.child});
+  const BrandingBackground({super.key, required this.child, this.borderRadius});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final List<Color> lightColors = [
-      cs.primary.withValues(alpha: 0.7),
-      cs.surface,
-    ];
-
-    final List<Color> darkColors = [
-      cs.primary.withValues(alpha: 0.25),
-      cs.surface,
-    ];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
       height: double.infinity,
-      decoration: BoxDecoration(color: cs.surface),
-      child: Stack(
-        children: [
-          // Layer 1: Subtle Linear background to give the screen "weight"
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: isDark
-                      ? [
-                          Colors.white.withValues(alpha: 0.05),
-                          Palette.transparent,
-                        ]
-                      : [
-                          cs.primary.withValues(alpha: 0.1),
-                          Palette.transparent,
-                        ],
-                ),
-              ),
-            ),
-          ),
-
-          // Layer 2: The Spotlight (Radial)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.0, -0.6),
-                  radius: 1.2,
-                  colors: isDark ? darkColors : lightColors,
-                  stops: const [0, 0.9],
-                ),
-              ),
-            ),
-          ),
-
-          // THE CONTENT
-          child,
-        ],
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        // Purple up to the edges, because the text on top is white
+        gradient: RadialGradient(
+          center: const Alignment(0.0, -0.6),
+          radius: 1.2,
+          colors: isDark
+              ? const [Palette.primaryDeep, Palette.primaryDeepest]
+              : const [Palette.lightPrimary, Palette.primaryDeep],
+          stops: const [0, 0.9],
+        ),
       ),
+      child: child,
     );
   }
 }

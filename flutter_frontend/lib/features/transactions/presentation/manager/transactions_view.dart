@@ -1,6 +1,6 @@
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_state.dart';
-import 'package:five_jars_ultra/features/transactions/presentation/widgets/transactions_grid.dart';
+import 'package:five_jars_ultra/features/transactions/presentation/widgets/transactions_list.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -27,12 +27,13 @@ class TransactionsView extends StatelessWidget {
             child: Center(
               child: Column(
                 children: [
-                  const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Error: ${state.message}',
-                    style: const TextStyle(color: Colors.white),
+                  Icon(
+                    Icons.error_outline,
+                    color: Theme.of(context).colorScheme.error,
+                    size: 48,
                   ),
+                  const SizedBox(height: 16),
+                  Text('Error: ${state.message}'),
                 ],
               ),
             ),
@@ -40,7 +41,7 @@ class TransactionsView extends StatelessWidget {
         }
 
         if (state is TransactionsLoadSuccess) {
-          return TransactionsGrid(transactions: state.transactions);
+          return TransactionsList(groups: state.groups);
         }
 
         return const SliverToBoxAdapter(child: SizedBox.shrink());

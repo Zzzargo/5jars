@@ -116,6 +116,13 @@ Frontend static analysis, from `flutter_frontend`:
 flutter analyze
 ```
 
+The app icons of all platforms are drawn from the logo in the code (`JarLogo`). After changing it,
+redraw them from `flutter_frontend`:
+
+```bash
+flutter test tool/generate_icons.dart
+```
+
 Backend health:
 
 ```bash

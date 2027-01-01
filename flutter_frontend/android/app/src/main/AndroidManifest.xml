@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="five_jars_ultra"
+        android:label="Five Jars"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

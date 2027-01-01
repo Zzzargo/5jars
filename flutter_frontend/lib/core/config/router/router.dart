@@ -15,6 +15,7 @@ import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_eve
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_state.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dashboard_sidebar.dart';
 import 'package:five_jars_ultra/features/settings/presentation/settings_screen.dart';
+import 'package:five_jars_ultra/features/transactions/presentation/manager/latest_transactions_cubit.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_event.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_state.dart';
@@ -135,7 +136,13 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: AppRoutes.dashboard,
-                builder: (context, state) => const DashboardScreen(),
+                builder: (context, state) => BlocProvider(
+                  // Not a singleton: logging out closes it with the dashboard
+                  // Not lazy: on phones it's needed only after scrolling
+                  lazy: false,
+                  create: (_) => serviceLocator<LatestTransactionsCubit>(),
+                  child: const DashboardScreen(),
+                ),
               ),
             ],
           ),
