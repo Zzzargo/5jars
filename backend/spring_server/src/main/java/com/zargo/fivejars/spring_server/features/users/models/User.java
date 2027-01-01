@@ -26,6 +26,7 @@ public final class User implements UserDetails {
 
     // The name shown in the UI
     @Column(nullable = false, length = 50)
+    @Setter
     private String nickname;
 
     @Column(nullable = false, unique = true)
@@ -34,11 +35,23 @@ public final class User implements UserDetails {
     @Column(name = "password_hash", nullable = false, length = 60)
     private String passwordHash;
 
+    // Login tokens made with another version are refused
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "last_access", nullable = false)
     private Instant lastAccess;
+
+    /**
+     * Also makes all existing login tokens invalid, in case someone else knew the old password.
+     */
+    public void changePassword(final String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+        this.tokenVersion++;
+    }
 
     @Override @NonNull
     public Collection<? extends GrantedAuthority> getAuthorities() {

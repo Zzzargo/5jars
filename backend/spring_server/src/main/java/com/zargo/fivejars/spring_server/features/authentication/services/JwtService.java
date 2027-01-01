@@ -14,6 +14,8 @@ import java.util.function.Function;
 
 @Service
 public class JwtService {
+    private static final String VERSION_CLAIM = "version";
+
     @Value("${app.security.jwt.secret-key}")
     private String secretKey;
 
@@ -23,6 +25,7 @@ public class JwtService {
     public String generateToken(final User user) {
         return Jwts.builder()
                 .subject(user.getId().toString())  // Use the UUID as a String as jwt subject
+                .claim(VERSION_CLAIM, user.getTokenVersion())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
                 .signWith(getJwtSigningKey())
@@ -48,7 +51,11 @@ public class JwtService {
 
     public boolean isTokenValid(final String token, final User user) {
         final String uuidString = extractClaim(token, Claims::getSubject);
-        return (uuidString.equals(user.getId().toString()) && !isTokenExpired(token));
+        // Tokens from before versions existed don't have one, which is the same as the first version
+        final Integer version = extractClaim(token, claims -> claims.get(VERSION_CLAIM, Integer.class));
+        final boolean isCurrent = (version == null ? 0 : version) == user.getTokenVersion();
+
+        return (uuidString.equals(user.getId().toString()) && isCurrent && !isTokenExpired(token));
     }
 
     private boolean isTokenExpired(final String token) {

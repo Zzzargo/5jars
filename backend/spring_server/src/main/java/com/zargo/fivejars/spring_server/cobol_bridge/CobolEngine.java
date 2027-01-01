@@ -22,24 +22,18 @@ public class CobolEngine implements SmartLifecycle {
 
     // All COBOL PICs used for money are S9(13)V99 =>
     //      15 digits + 1 sign = 16 / 2 = 8 bytes for a number in COMP-3 format
-    private static final int COMP3_NUMS_DIGITS = 15;
-    private static final int COMP3_NUMS_DECIMALS = 2;
-    private static final int COMP3_NUMS_BYTELEN = (COMP3_NUMS_DIGITS + 1) / 2;
+    private static final int AMOUNTS_DIGITS = 15;
+    private static final int AMOUNTS_DECIMALS = 2;
+    private static final int AMOUNTS_BYTELEN = (AMOUNTS_DIGITS + 1) / 2;
 
     // Coefficients are S9(1)V9(4) => 5 digits + 1 sign = 6 / 2 = 3 bytes
     private static final int COEFFICIENT_DIGITS = 5;
     private static final int COEFFICIENT_DECIMALS = 4;
     private static final int COEFFICIENT_BYTELEN = (COEFFICIENT_DIGITS + 1) / 2;
 
-    // Where the fields of a LK-JAR start in DISTRIBUTE. COBOL puts them one after another, without padding
-    private static final long JAR_COEFFICIENT_OFFSET = COMP3_NUMS_BYTELEN;
-    private static final long JAR_SHARE_OFFSET = JAR_COEFFICIENT_OFFSET + COEFFICIENT_BYTELEN;
-    private static final long JAR_NEW_BALANCE_OFFSET = JAR_SHARE_OFFSET + COMP3_NUMS_BYTELEN;
-    private static final long JAR_BYTELEN = JAR_NEW_BALANCE_OFFSET + COMP3_NUMS_BYTELEN;
-
     // The standard signals are numbered 1-31 on both Linux and macOS
     private static final int MAX_SIGNAL = 31;
-    // Intentionally bigger than the C struct sigaction, whose size depends on the OS
+    // Intentionally bigger than the C struct sigaction, because its size depends on the OS
     private static final int SIGACTION_BYTELEN = 256;
 
     private final MethodHandle testStringHandle;
@@ -222,10 +216,10 @@ public class CobolEngine implements SmartLifecycle {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment balanceSeg = arena.allocateFrom(ValueLayout.JAVA_BYTE, moneyToComp3(balance));
             MemorySegment amountSeg = arena.allocateFrom(ValueLayout.JAVA_BYTE, moneyToComp3(amount));
-            MemorySegment resultSeg = arena.allocate(COMP3_NUMS_BYTELEN);
+            MemorySegment resultSeg = arena.allocate(AMOUNTS_BYTELEN);
 
             returnCode = (int) programHandle.invokeExact(balanceSeg, amountSeg, resultSeg);
-            newBalance = readMoney(resultSeg, 0);
+            newBalance = comp3ToMoney(resultSeg, 0);
         } catch (Throwable e) {
             throw new CobolExecutionException(e.getMessage());
         }
@@ -245,6 +239,13 @@ public class CobolEngine implements SmartLifecycle {
     public synchronized List<IncomeShare> distribute(
             final BigDecimal income, final List<BigDecimal> balances, final List<BigDecimal> coefficients
     ) {
+        // Where the fields of a LK-JAR start in DISTRIBUTE. COBOL puts them one after another, without padding
+        // Current balance, coefficient, share, new balance
+        final long jarCoefficientOffset = AMOUNTS_BYTELEN;
+        final long jarShareOffset = jarCoefficientOffset + COEFFICIENT_BYTELEN;
+        final long jarNewBalanceOffset = jarShareOffset + AMOUNTS_BYTELEN;
+        final long jarBytelen = jarNewBalanceOffset + AMOUNTS_BYTELEN;
+
         final int jarCount = balances.size();
         if (jarCount == 0 || jarCount != coefficients.size()) {
             throw new IllegalArgumentException("Each jar needs a balance and a coefficient, and there must be a jar");
@@ -255,25 +256,25 @@ public class CobolEngine implements SmartLifecycle {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment incomeSeg = arena.allocateFrom(ValueLayout.JAVA_BYTE, moneyToComp3(income));
             MemorySegment jarCountSeg = arena.allocateFrom(ValueLayout.JAVA_INT, jarCount);
-            MemorySegment jarsSeg = arena.allocate(JAR_BYTELEN * jarCount);
+            MemorySegment jarsSeg = arena.allocate(jarBytelen * jarCount);
 
             for (int i = 0; i < jarCount; i++) {
-                final long jarOffset = i * JAR_BYTELEN;
+                final long jarOffset = i * jarBytelen;
                 final byte[] coefficient = CobolConverter.decimalToComp3(
                         coefficients.get(i), COEFFICIENT_DIGITS, COEFFICIENT_DECIMALS
                 );
                 writeBytes(jarsSeg, jarOffset, moneyToComp3(balances.get(i)));
-                writeBytes(jarsSeg, jarOffset + JAR_COEFFICIENT_OFFSET, coefficient);
+                writeBytes(jarsSeg, jarOffset + jarCoefficientOffset, coefficient);
             }
 
             returnCode = (int) distributeHandle.invokeExact(incomeSeg, jarCountSeg, jarsSeg);
 
             // The results are unusable if the program failed
             for (int i = 0; returnCode == 0 && i < jarCount; i++) {
-                final long jarOffset = i * JAR_BYTELEN;
+                final long jarOffset = i * jarBytelen;
                 shares.add(new IncomeShare(
-                        readMoney(jarsSeg, jarOffset + JAR_SHARE_OFFSET),
-                        readMoney(jarsSeg, jarOffset + JAR_NEW_BALANCE_OFFSET)
+                        comp3ToMoney(jarsSeg, jarOffset + jarShareOffset),
+                        comp3ToMoney(jarsSeg, jarOffset + jarNewBalanceOffset)
                 ));
             }
         } catch (Throwable e) {
@@ -291,12 +292,12 @@ public class CobolEngine implements SmartLifecycle {
     }
 
     private static byte[] moneyToComp3(final BigDecimal value) {
-        return CobolConverter.decimalToComp3(value, COMP3_NUMS_DIGITS, COMP3_NUMS_DECIMALS);
+        return CobolConverter.decimalToComp3(value, AMOUNTS_DIGITS, AMOUNTS_DECIMALS);
     }
 
-    private static BigDecimal readMoney(final MemorySegment segment, final long offset) {
+    private static BigDecimal comp3ToMoney(final MemorySegment segment, final long offset) {
         return CobolConverter.comp3ToDecimal(
-                segment.asSlice(offset, COMP3_NUMS_BYTELEN).toArray(ValueLayout.JAVA_BYTE), COMP3_NUMS_DECIMALS
+                segment.asSlice(offset, AMOUNTS_BYTELEN).toArray(ValueLayout.JAVA_BYTE), AMOUNTS_DECIMALS
         );
     }
 
