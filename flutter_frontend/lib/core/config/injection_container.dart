@@ -13,6 +13,7 @@ import 'package:five_jars_ultra/features/dashboard/data/jars_client.dart';
 import 'package:five_jars_ultra/features/dashboard/data/users_client.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/transactions/data/transactions_client.dart';
+import 'package:five_jars_ultra/features/transactions/presentation/manager/latest_transactions_cubit.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
@@ -61,6 +62,9 @@ Future<void> init() async {
   serviceLocator.registerLazySingleton(() => JarsBloc(serviceLocator()));
   serviceLocator.registerLazySingleton(
     () => TransactionsBloc(serviceLocator()),
+  );
+  serviceLocator.registerFactory(
+    () => LatestTransactionsCubit(serviceLocator(), serviceLocator()),
   );
 
   // Router configuration

@@ -85,7 +85,7 @@ class _DistributeIncomeDialogState extends State<DistributeIncomeDialog> {
         context,
         MoneyOpRequest(
           amount: Decimal.parse(_amountController.text),
-          description: _descController.text,
+          description: _descController.text.trim(),
         ),
       );
     }

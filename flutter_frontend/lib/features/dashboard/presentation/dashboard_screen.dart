@@ -2,12 +2,17 @@ import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_state.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_view.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/total_balance_view.dart';
+import 'package:five_jars_ultra/features/transactions/presentation/manager/latest_transactions_view.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class DashboardScreen extends StatelessWidget {
+  /// From this width, without the sidebar, the latest transactions fit next to
+  /// the total
+  static const double _wideContent = 860;
+
   const DashboardScreen({super.key});
 
   @override
@@ -19,25 +24,44 @@ class DashboardScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: cs.surface,
-      body: Row(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= _wideContent;
+
+          return CustomScrollView(
+            slivers: [
+              _buildHeader(context),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                sliver: SliverToBoxAdapter(
+                  child: isWide ? _buildWideTop() : const TotalBalanceView(),
+                ),
+              ),
+              const SliverPadding(
+                padding: EdgeInsets.all(32),
+                sliver: JarsView(),
+              ),
+              if (!isWide)
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(32, 0, 32, 32),
+                  sliver: SliverToBoxAdapter(child: LatestTransactionsView()),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildWideTop() {
+    // Both cards get the height of the taller one
+    return const IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                _buildHeader(context),
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 32),
-                    child: TotalBalanceView(),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.all(32),
-                  sliver: JarsView(),
-                ),
-              ],
-            ),
-          ),
+          Expanded(flex: 3, child: TotalBalanceView()),
+          SizedBox(width: 16),
+          Expanded(flex: 2, child: LatestTransactionsView()),
         ],
       ),
     );
@@ -72,6 +96,10 @@ class DashboardScreen extends StatelessWidget {
           SliverPadding(
             padding: EdgeInsets.all(16),
             sliver: JarsView(), // Mobile List
+          ),
+          SliverPadding(
+            padding: EdgeInsets.all(16),
+            sliver: SliverToBoxAdapter(child: LatestTransactionsView()),
           ),
         ],
       ),

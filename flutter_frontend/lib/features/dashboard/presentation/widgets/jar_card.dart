@@ -114,13 +114,19 @@ class JarCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            '$coef% of income',
-                            style: tt.labelSmall?.copyWith(
-                              color: cs.onSurfaceVariant,
+                          Tooltip(
+                            // There isn't always room for the whole phrase
+                            message: '$coef% of income',
+                            waitDuration: const Duration(milliseconds: 500),
+                            verticalOffset: 12,
+                            child: Text(
+                              '$coef%',
+                              style: tt.labelSmall?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),

@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// The money in all jars, how it's split between them, and the main action
 class TotalBalanceCard extends StatelessWidget {
-  /// Narrower cards, as on phones, have the button below, at full width
-  static const double _compactWidth = 420;
+  /// On narrower screens, as of phones, the button is below, at full width
+  static const double _compactWidth = 450;
 
   final List<JarModel> jars;
   final VoidCallback onDistributeIncome;
@@ -25,20 +25,18 @@ class TotalBalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < _compactWidth;
+    // LayoutBuilder would be more exact, but it doesn't work inside
+    // IntrinsicHeight, which the dashboard needs
+    final isCompact = MediaQuery.sizeOf(context).width < _compactWidth;
 
-        return Container(
-          padding: EdgeInsets.all(isCompact ? 20 : 28),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainer,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: cs.outlineVariant),
-          ),
-          child: isCompact ? _buildCompact(context) : _buildWide(context),
-        );
-      },
+    return Container(
+      padding: EdgeInsets.all(isCompact ? 20 : 28),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainer,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: isCompact ? _buildCompact(context) : _buildWide(context),
     );
   }
 
@@ -64,6 +62,7 @@ class TotalBalanceCard extends StatelessWidget {
       children: [
         Expanded(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildTotal(context, fontSize: 40),
@@ -73,7 +72,7 @@ class TotalBalanceCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 24),
-        BalanceRing(jars: jars, size: 168),
+        BalanceRing(jars: jars, size: 152),
       ],
     );
   }

@@ -465,6 +465,7 @@ public class JarsServiceTest {
             UUID correlationId1 = savedTxs.get(0).getCorrelationId();
             UUID correlationId2 = savedTxs.get(1).getCorrelationId();
 
+            assertEquals("Bonus", savedTxs.getFirst().getDescription());
             assertNotNull(correlationId1);
             assertEquals(correlationId1, correlationId2, "All transactions in a distribution split MUST share the same correlationId");
         }

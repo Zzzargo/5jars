@@ -182,7 +182,7 @@ public class JarsService {
                     .type(TransactionType.INCOME_DISTRIBUTION)
                     .correlationId(correlationId)
                     .createdAt(Instant.now())
-                    .description("Income Distribution: " + request.description())
+                    .description(request.description())
                     .build();
 
             transactionsRepository.save(tx);
