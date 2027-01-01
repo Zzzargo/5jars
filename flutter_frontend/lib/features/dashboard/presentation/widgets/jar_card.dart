@@ -4,6 +4,7 @@ import 'package:five_jars_ultra/core/config/router/routes.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/money_op_request.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/transfer_request.dart';
+import 'package:five_jars_ultra/features/dashboard/models/jar_color.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
@@ -21,7 +22,6 @@ import 'package:five_jars_ultra/shared/app_text_styles.dart';
 import 'package:five_jars_ultra/shared/app_theme.dart';
 import 'package:five_jars_ultra/shared/money_colors.dart';
 import 'package:five_jars_ultra/shared/money_format.dart';
-import 'package:five_jars_ultra/shared/palette.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,7 +29,6 @@ import 'package:go_router/go_router.dart';
 
 class JarCard extends StatelessWidget {
   final JarModel jar;
-  final Color color;
 
   /// How full to draw the jar, from 0 to 1
   final double fullness;
@@ -38,7 +37,6 @@ class JarCard extends StatelessWidget {
   const JarCard({
     super.key,
     required this.jar,
-    this.color = Palette.jarViolet,
     this.fullness = 0.5,
     this.onTap,
   });
@@ -92,7 +90,7 @@ class JarCard extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    JarIcon(color: color, fullness: fullness),
+                    JarIcon(color: jar.color.shade, fullness: fullness),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -379,6 +377,7 @@ class _JarCardPreviewWrapperState extends State<_JarCardPreviewWrapper> {
                 name: 'Savings Jar',
                 balance: jarBalance,
                 coefficient: Decimal.parse('0.2'),
+                color: JarColor.violet,
                 createdAt: DateTime.now(),
               ),
             ),

@@ -106,16 +106,14 @@ class Palette {
   // Jars. Without red and green, which mean money going out and in, and without
   // yellow, which would look like honey
   static const Color jarViolet = Color(0xFF9A7BE8);
-  static const List<Color> jars = [
-    jarViolet,
-    Color(0xFFEE8A62), // Coral
-    Color(0xFF56A5E4), // Sky
-    Color(0xFFE57BB0), // Pink
-    Color(0xFF3FB5AE), // Teal
-    Color(0xFF8FA3B8), // Slate
-    Color(0xFFC98BDB), // Orchid
-    Color(0xFFB9977E), // Clay
-  ];
+  static const Color jarCoral = Color(0xFFEE8A62);
+  static const Color jarSky = Color(0xFF56A5E4);
+  static const Color jarPink = Color(0xFFE57BB0);
+  static const Color jarTeal = Color(0xFF3FB5AE);
+  static const Color jarSlate = Color(0xFF8FA3B8);
+  static const Color jarOrchid = Color(0xFFC98BDB);
+  static const Color jarClay = Color(0xFFB9977E);
+  static const Color onJar = Color(0xFF1F1B24);
 
   // Semantic Colors. White text is readable on them
   static const Color success = Color(0xFF1B7A48);

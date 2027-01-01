@@ -1,6 +1,5 @@
 import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/jar_colors.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +14,6 @@ class BalanceRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final colors = jarColors(jars);
     final thickness = size * 0.16;
 
     PieChartSectionData section(double value, Color color) =>
@@ -30,7 +28,7 @@ class BalanceRing extends StatelessWidget {
       for (final jar in jars)
         if (jar.balance > Decimal.zero)
           // Floating point is fine here, it's only the size of a slice
-          section(jar.balance.toDouble(), colors[jar.id]!),
+          section(jar.balance.toDouble(), jar.color.shade),
     ];
 
     return ExcludeSemantics(

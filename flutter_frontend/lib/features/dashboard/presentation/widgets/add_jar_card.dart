@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:five_jars_ultra/features/dashboard/dtos/jar_request.dart';
+import 'package:five_jars_ultra/features/dashboard/models/jar_color.dart';
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
@@ -22,7 +23,8 @@ class AddJarCard extends StatelessWidget {
 
     final JarRequest? request = await showDialog<JarRequest>(
       context: context,
-      builder: (context) => const JarDialog(),
+      builder: (context) =>
+          JarDialog(suggestedColor: JarColor.suggestedFor(jars)),
     );
 
     // If the user didn't cancel and the request is valid

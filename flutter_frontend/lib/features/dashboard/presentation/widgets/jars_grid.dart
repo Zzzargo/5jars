@@ -1,5 +1,4 @@
 import 'package:five_jars_ultra/features/dashboard/models/jar_model.dart';
-import 'package:five_jars_ultra/features/dashboard/presentation/jar_colors.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/jar_fullness.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/add_jar_card.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/jar_card.dart';
@@ -40,7 +39,6 @@ class JarsGrid extends StatelessWidget {
   }
 
   Widget _buildGrid({required bool withAddCard}) {
-    final colors = jarColors(jars);
     final fullness = jarFullness(jars);
 
     return SliverGrid(
@@ -54,11 +52,7 @@ class JarsGrid extends StatelessWidget {
         if (index == jars.length) return AddJarCard(jars: jars);
 
         final jar = jars[index];
-        return JarCard(
-          jar: jar,
-          color: colors[jar.id]!,
-          fullness: fullness[jar.id]!,
-        );
+        return JarCard(jar: jar, fullness: fullness[jar.id]!);
       }, childCount: jars.length + (withAddCard ? 1 : 0)),
     );
   }
