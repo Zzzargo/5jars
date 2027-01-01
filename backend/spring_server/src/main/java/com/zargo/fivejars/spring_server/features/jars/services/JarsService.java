@@ -10,6 +10,7 @@ import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.TransferRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
+import com.zargo.fivejars.spring_server.features.jars.models.JarColor;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
 import com.zargo.fivejars.spring_server.features.transactions.models.TransactionType;
 import com.zargo.fivejars.spring_server.features.jars.repository.JarsRepository;
@@ -23,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +68,7 @@ public class JarsService {
                 .name(request.name())
                 .description(request.description())
                 .coefficient(request.coefficient())
+                .color(request.color() != null ? request.color() : leastUsedColor(currentJars))
                 .owner(owner)
                 // Defaults
                 .balance(BigDecimal.ZERO)
@@ -103,6 +107,9 @@ public class JarsService {
         jar.setName(request.name());
         jar.setDescription(request.description());
         jar.setCoefficient(request.coefficient());
+        if (request.color() != null) {
+            jar.setColor(request.color());
+        }
 
         auditService.record(user.getId(), AuditAction.JAR_UPDATED, jarId, before, auditedFields(jar));
 
@@ -134,7 +141,17 @@ public class JarsService {
         fields.put("name", jar.getName());
         fields.put("description", jar.getDescription());
         fields.put("coefficient", jar.getCoefficient());
+        fields.put("color", jar.getColor());
         return fields;
+    }
+
+    // The first unused color or, once all are taken, the first of those used the least
+    private static JarColor leastUsedColor(final List<Jar> jars) {
+        return Arrays.stream(JarColor.values())
+                .min(Comparator.comparingLong(
+                        color -> jars.stream().filter(jar -> jar.getColor() == color).count()
+                ))
+                .orElseThrow();
     }
 
     private static void requirePositive(final BigDecimal amount) {

@@ -1,5 +1,6 @@
 package com.zargo.fivejars.spring_server.features.jars.dtos;
 
+import com.zargo.fivejars.spring_server.features.jars.models.JarColor;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
@@ -16,5 +17,8 @@ public record JarRequest(
         @DecimalMin(value = "0", message = "Coefficient cannot be negative")
         @DecimalMax(value = "1", message = "Coefficient cannot exceed 100%")
         @Digits(integer = 1, fraction = 4, message = "Coefficient can have at most 2 decimals as a percentage")
-        BigDecimal coefficient
+        BigDecimal coefficient,
+
+        // Optional: without it, a new jar gets an unused color and an existing one keeps its own
+        JarColor color
 ) {}

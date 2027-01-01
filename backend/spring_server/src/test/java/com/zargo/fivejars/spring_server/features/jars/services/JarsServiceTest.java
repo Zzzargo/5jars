@@ -9,6 +9,7 @@ import com.zargo.fivejars.spring_server.features.jars.dtos.JarRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.MoneyOpRequest;
 import com.zargo.fivejars.spring_server.features.jars.dtos.TransferRequest;
 import com.zargo.fivejars.spring_server.features.jars.models.Jar;
+import com.zargo.fivejars.spring_server.features.jars.models.JarColor;
 import com.zargo.fivejars.spring_server.features.jars.repository.JarsRepository;
 import com.zargo.fivejars.spring_server.features.transactions.models.Transaction;
 import com.zargo.fivejars.spring_server.features.transactions.models.TransactionType;
@@ -69,6 +70,7 @@ public class JarsServiceTest {
                 .name("Savings")
                 .balance(new BigDecimal("200.00"))
                 .coefficient(new BigDecimal("0.50"))
+                .color(JarColor.VIOLET)
                 .owner(testUser)
                 .build();
     }
@@ -82,7 +84,7 @@ public class JarsServiceTest {
         @DisplayName("Create: Should count the new jar towards the 100% limit")
         void createShouldRejectCoefficientsOverOne() {
             when(jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(testUser.getId())).thenReturn(List.of(testJar));
-            JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5001"));
+            JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5001"), null);
 
             assertThrows(BusinessLogicException.class, () -> jarsService.createJar(request, testUser));
 
@@ -94,10 +96,30 @@ public class JarsServiceTest {
         void createShouldAllowExactlyOne() {
             when(jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(testUser.getId())).thenReturn(List.of(testJar));
             when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-            JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5"));
+            JarRequest request = new JarRequest("Fun", null, new BigDecimal("0.5"), null);
 
             assertEquals("Fun", jarsService.createJar(request, testUser).getName());
             verify(auditService).record(eq(testUser.getId()), eq(AuditAction.JAR_CREATED), any(), isNull(), notNull());
+        }
+
+        @ParameterizedTest(name = "Create: With {0} taken and {1} chosen, the color should be {2}")
+        @CsvSource({
+                "VIOLET,                                            ,     CORAL",
+                "CORAL SKY,                                         ,     VIOLET",  // Freed by a deleted jar
+                "VIOLET CORAL SKY PINK TEAL SLATE ORCHID CLAY,      ,     VIOLET",
+                "VIOLET VIOLET CORAL SKY PINK TEAL SLATE ORCHID CLAY,,    CORAL",
+                "VIOLET,                                            CLAY, CLAY",
+                "VIOLET,                                            VIOLET, VIOLET",  // Two jars can share a color
+        })
+        void createShouldSetTheColor(String taken, JarColor chosen, JarColor expected) {
+            List<Jar> jars = Arrays.stream(taken.split(" "))
+                    .map(color -> Jar.builder().coefficient(BigDecimal.ZERO).color(JarColor.valueOf(color)).build())
+                    .toList();
+            when(jarsRepository.findAllByOwnerIdAndDeletedAtIsNull(testUser.getId())).thenReturn(jars);
+            when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            JarRequest request = new JarRequest("Fun", null, BigDecimal.ZERO, chosen);
+
+            assertEquals(expected, jarsService.createJar(request, testUser).getColor());
         }
     }
 
@@ -123,7 +145,7 @@ public class JarsServiceTest {
             mockJars(otherCoefficient);
             when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            Jar result = jarsService.updateJar(testJarId, testUser, new JarRequest("Trips", "Sea", newCoefficient));
+            Jar result = jarsService.updateJar(testJarId, testUser, new JarRequest("Trips", "Sea", newCoefficient, JarColor.SKY));
 
             assertEquals("Trips", result.getName());
             assertEquals("Sea", result.getDescription());
@@ -134,15 +156,28 @@ public class JarsServiceTest {
             before.put("name", "Savings");
             before.put("description", null);
             before.put("coefficient", new BigDecimal("0.50"));
-            Map<String, Object> after = Map.of("name", "Trips", "description", "Sea", "coefficient", newCoefficient);
+            before.put("color", JarColor.VIOLET);
+            Map<String, Object> after = Map.of(
+                    "name", "Trips", "description", "Sea", "coefficient", newCoefficient, "color", JarColor.SKY
+            );
             verify(auditService).record(testUser.getId(), AuditAction.JAR_UPDATED, testJarId, before, after);
+        }
+
+        @Test
+        @DisplayName("Update: Should keep the color when none is sent")
+        void updateShouldKeepTheColor() {
+            mockJars("0.10");
+            when(jarsRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            JarRequest request = new JarRequest("Trips", null, new BigDecimal("0.50"), null);
+
+            assertEquals(JarColor.VIOLET, jarsService.updateJar(testJarId, testUser, request).getColor());
         }
 
         @Test
         @DisplayName("Update: Should reject raising the total over 100%")
         void updateShouldRejectCoefficientsOverOne() {
             mockJars("0.40");
-            JarRequest request = new JarRequest("Trips", null, new BigDecimal("0.6001"));
+            JarRequest request = new JarRequest("Trips", null, new BigDecimal("0.6001"), null);
 
             assertThrows(BusinessLogicException.class, () -> jarsService.updateJar(testJarId, testUser, request));
 
@@ -155,7 +190,7 @@ public class JarsServiceTest {
         @DisplayName("Update: Jar not found or wrong owner (BOLA) must throw ResourceNotFoundException")
         void updateShouldThrowWhenJarNotFoundOrWrongOwner() {
             when(jarsRepository.findWithLockByIdAndOwnerIdAndDeletedAtIsNull(testJarId, testUser.getId())).thenReturn(Optional.empty());
-            JarRequest request = new JarRequest("Trips", null, BigDecimal.ZERO);
+            JarRequest request = new JarRequest("Trips", null, BigDecimal.ZERO, null);
 
             assertThrows(ResourceNotFoundException.class, () -> jarsService.updateJar(testJarId, testUser, request));
 
