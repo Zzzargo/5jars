@@ -20,6 +20,9 @@ class TransactionsScreen extends StatefulWidget {
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
+  /// On wide windows, keeps the amounts close to their titles
+  static const double _maxContentWidth = 900;
+
   final _scrollController = ScrollController();
 
   @override
@@ -79,23 +82,30 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               style: tt.displayMedium?.copyWith(color: cs.onSurface),
             ),
             const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _buildFilterBar(context, state),
-                _buildSortArea(context, filters),
-              ],
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _buildFilterBar(context, state),
+                  _buildSortArea(context, filters),
+                ],
+              ),
             ),
-
-            const Divider(height: 16),
 
             Expanded(
               child: CustomScrollView(
                 controller: _scrollController,
-                slivers: [
-                  const TransactionsView(),
-                  const TransactionsMoreIndicator(),
+                slivers: const [
+                  SliverConstrainedCrossAxis(
+                    maxExtent: _maxContentWidth,
+                    sliver: TransactionsView(),
+                  ),
+                  SliverConstrainedCrossAxis(
+                    maxExtent: _maxContentWidth,
+                    sliver: TransactionsMoreIndicator(),
+                  ),
                 ],
               ),
             ),
@@ -147,7 +157,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               controller: _scrollController,
               slivers: [
                 const SliverPadding(
-                  padding: EdgeInsets.all(16),
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
                   sliver: TransactionsView(),
                 ),
                 const TransactionsMoreIndicator(),

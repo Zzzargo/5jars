@@ -36,7 +36,12 @@ class TransactionsFilters {
   Map<String, dynamic> toMap() => {
     if (jarId != null) 'jarId': jarId,
     if (type != null) 'type': type!.apiValue,
-    'sort': '$sortBy,${descending ? 'desc' : 'asc'}',
+    // The ID gives a fixed order to transactions made at the same moment, as the
+    // two of a transfer. Without it, they could be skipped or repeated by pages
+    'sort': [
+      for (final field in [sortBy, 'id'])
+        '$field,${descending ? 'desc' : 'asc'}',
+    ],
   };
 }
 

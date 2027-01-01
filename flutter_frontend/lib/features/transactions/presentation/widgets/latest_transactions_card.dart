@@ -1,11 +1,7 @@
-import 'package:five_jars_ultra/features/transactions/models/transaction_group.dart';
-import 'package:five_jars_ultra/features/transactions/models/transaction_type.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/latest_transactions_state.dart';
-import 'package:five_jars_ultra/shared/app_text_styles.dart';
-import 'package:five_jars_ultra/shared/money_colors.dart';
-import 'package:five_jars_ultra/shared/money_format.dart';
+import 'package:five_jars_ultra/features/transactions/presentation/transaction_dates.dart';
+import 'package:five_jars_ultra/features/transactions/presentation/widgets/transaction_row.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 class LatestTransactionsCard extends StatelessWidget {
   final LatestTransactionsState state;
@@ -69,7 +65,16 @@ class LatestTransactionsCard extends StatelessWidget {
               _Message('No transactions yet'),
             ],
             LatestTransactionsLoadSuccess(:final groups) => [
-              for (final group in groups) _TransactionRow(group),
+              for (final group in groups) ...[
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: TransactionRow(
+                    group: group,
+                    when: formatDay(group.createdAt),
+                  ),
+                ),
+              ],
             ],
           },
         ],
@@ -95,111 +100,6 @@ class _Message extends StatelessWidget {
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
-      ),
-    );
-  }
-}
-
-class _TransactionRow extends StatelessWidget {
-  final TransactionGroup group;
-
-  const _TransactionRow(this.group);
-
-  String _formatDate(DateTime utcDate) {
-    final date = utcDate.toLocal();
-    final now = DateTime.now();
-    final yesterday = DateTime(now.year, now.month, now.day - 1);
-
-    if (DateUtils.isSameDay(date, now)) return 'Today';
-    if (DateUtils.isSameDay(date, yesterday)) return 'Yesterday';
-    return DateFormat(
-      date.year == now.year ? 'MMM d' : 'MMM d, yyyy',
-    ).format(date);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    final money = MoneyColors.of(context);
-
-    // A transfer has no sign or color: the total stays the same
-    final (icon, iconColor, sign, amountColor) = switch (group.type) {
-      TransactionType.incomeDistribution => (
-        Icons.payments,
-        cs.tertiary,
-        '+',
-        money.moneyIn,
-      ),
-      TransactionType.deposit => (
-        Icons.add_circle_outline_rounded,
-        money.moneyIn,
-        '+',
-        money.moneyIn,
-      ),
-      TransactionType.withdrawal => (
-        Icons.remove_circle_outline_rounded,
-        money.moneyOut,
-        '-',
-        money.moneyOut,
-      ),
-      TransactionType.transferOut || TransactionType.transferIn => (
-        Icons.swap_horiz_rounded,
-        cs.onSurfaceVariant,
-        '',
-        cs.onSurface,
-      ),
-    };
-
-    final detailsStyle = tt.labelSmall?.copyWith(color: cs.onSurfaceVariant);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: iconColor),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  group.title,
-                  style: tt.bodyMedium?.copyWith(
-                    color: cs.onSurface,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  group.jars,
-                  style: detailsStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$sign${formatMoney(group.amount)}',
-                style: tt.bodyMedium?.copyWith(
-                  color: amountColor,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: AppTextStyles.amountFeatures,
-                ),
-              ),
-              Text(_formatDate(group.createdAt), style: detailsStyle),
-            ],
-          ),
-        ],
       ),
     );
   }

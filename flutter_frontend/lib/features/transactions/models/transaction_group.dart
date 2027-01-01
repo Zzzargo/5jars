@@ -27,6 +27,9 @@ class TransactionGroup {
   bool get isTransfer =>
       type == TransactionType.transferOut || type == TransactionType.transferIn;
 
+  /// False when only one of its jars is known, as in the history of a jar
+  bool get isWholeTransfer => isTransfer && transactions.length == 2;
+
   /// The whole income or, as both sides of a transfer have the same amount,
   /// one of them
   Decimal get amount => isTransfer
@@ -50,7 +53,7 @@ class TransactionGroup {
       return 'Split across ${transactions.length} jars';
     }
 
-    if (isTransfer && transactions.length == 2) {
+    if (isWholeTransfer) {
       final from = transactions.firstWhere(
         (t) => t.type == TransactionType.transferOut,
       );
@@ -60,6 +63,10 @@ class TransactionGroup {
       return '${from.jarName} to ${to.jarName}';
     }
 
-    return _first.jarName;
+    return switch (type) {
+      TransactionType.transferOut => 'From ${_first.jarName}',
+      TransactionType.transferIn => 'To ${_first.jarName}',
+      _ => _first.jarName,
+    };
   }
 }

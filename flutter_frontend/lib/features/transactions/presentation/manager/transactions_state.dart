@@ -1,3 +1,4 @@
+import 'package:five_jars_ultra/features/transactions/models/transaction_group.dart';
 import 'package:five_jars_ultra/features/transactions/models/transaction_model.dart';
 import 'package:five_jars_ultra/features/transactions/models/transactions_filters.dart';
 
@@ -25,6 +26,13 @@ class TransactionsLoadSuccess extends TransactionsState {
     required this.hasReachedMax,
     this.isFetchingMore = false,
   });
+
+  /// The operations they belong to. The last one is left out while there are
+  /// more pages, because the rest of its transactions may be on the next one
+  late final List<TransactionGroup> groups = () {
+    final all = TransactionGroup.from(transactions);
+    return hasReachedMax || all.isEmpty ? all : all.sublist(0, all.length - 1);
+  }();
 
   // Helper for immutability
   TransactionsLoadSuccess copyWith({
