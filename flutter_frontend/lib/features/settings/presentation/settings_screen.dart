@@ -1,7 +1,12 @@
+import 'package:five_jars_ultra/features/settings/presentation/widgets/nickname_form.dart';
+import 'package:five_jars_ultra/features/settings/presentation/widgets/password_form.dart';
 import 'package:five_jars_ultra/shared/adaptive_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SettingsScreen extends StatelessWidget {
+  /// On wide windows, keeps the fields from getting too long
+  static const double _maxContentWidth = 560;
+
   const SettingsScreen({super.key});
 
   @override
@@ -11,22 +16,23 @@ class SettingsScreen extends StatelessWidget {
 
   Widget _buildDesktop(BuildContext context, bool isDesktop) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final tt = theme.textTheme;
 
     return Scaffold(
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Settings',
-              style: tt.displayMedium?.copyWith(color: cs.onSurface),
+              style: theme.textTheme.displayMedium?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             const SizedBox(height: 24),
-            const Expanded(
-              child: Center(child: Text("Settings will be loaded here")),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+              child: _buildForms(),
             ),
           ],
         ),
@@ -37,7 +43,6 @@ class SettingsScreen extends StatelessWidget {
   Widget _buildMobile(BuildContext context, bool isDesktop) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final tt = theme.textTheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -45,17 +50,23 @@ class SettingsScreen extends StatelessWidget {
         elevation: 0,
         title: Text(
           'Settings',
-          style: tt.headlineMedium?.copyWith(color: cs.onSurface),
+          style: theme.textTheme.headlineMedium?.copyWith(color: cs.onSurface),
         ),
         leading: IconButton(
           icon: const Icon(Icons.menu),
           onPressed: () => Scaffold.of(context).openDrawer(),
         ),
       ),
-      body: const Center(child: Text("Settings will be loaded here")),
-      // TODO: Change nickname
-      // TODO: Maybe change username
-      // TODO: Change password
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: _buildForms(),
+      ),
+    );
+  }
+
+  Widget _buildForms() {
+    return const Column(
+      children: [NicknameForm(), SizedBox(height: 16), PasswordForm()],
     );
   }
 }

@@ -35,6 +35,13 @@ class AuthSessionBloc extends Bloc<AuthSessionEvent, AuthSessionState> {
       _logger.info('User logged in: ${event.user.username}');
     });
 
+    on<UserUpdated>((event, emit) {
+      // The user may have logged out while the change was being saved
+      if (state is AuthSessionAuthenticated) {
+        emit(AuthSessionAuthenticated(event.user));
+      }
+    });
+
     on<UserLoggedOut>((event, emit) async {
       await _storage.clearAll();
       emit(AuthSessionUnauthenticated());
