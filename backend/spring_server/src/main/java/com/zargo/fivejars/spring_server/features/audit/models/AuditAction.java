@@ -10,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 public enum AuditAction {
     JAR_CREATED(AuditEntityType.JAR),
     JAR_UPDATED(AuditEntityType.JAR),
-    JAR_DELETED(AuditEntityType.JAR);
+    JAR_DELETED(AuditEntityType.JAR),
+    USER_NICKNAME_CHANGED(AuditEntityType.USER),
+    USER_PASSWORD_CHANGED(AuditEntityType.USER);
 
     private final AuditEntityType entityType;
 }

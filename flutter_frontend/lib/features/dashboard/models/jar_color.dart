@@ -20,7 +20,7 @@ enum JarColor {
   final String displayName;
   final Color shade;
 
-  /// An unknown color, as from a newer backend, isn't worth failing for
+  /// An unknown color, as from a newer backend, isn't worth failing for. Default=violet
   static JarColor fromApi(String? value) =>
       values.firstWhere((c) => c.apiValue == value, orElse: () => violet);
 

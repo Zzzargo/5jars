@@ -150,8 +150,8 @@ public class JarsService {
         return Arrays.stream(JarColor.values())
                 .min(Comparator.comparingLong(
                         color -> jars.stream().filter(jar -> jar.getColor() == color).count()
-                ))
-                .orElseThrow();
+                        )
+                ).orElseThrow();
     }
 
     private static void requirePositive(final BigDecimal amount) {

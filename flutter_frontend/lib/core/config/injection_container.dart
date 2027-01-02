@@ -12,6 +12,8 @@ import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_
 import 'package:five_jars_ultra/features/dashboard/data/jars_client.dart';
 import 'package:five_jars_ultra/features/dashboard/data/users_client.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_bloc.dart';
+import 'package:five_jars_ultra/features/settings/presentation/manager/change_nickname_cubit.dart';
+import 'package:five_jars_ultra/features/settings/presentation/manager/change_password_cubit.dart';
 import 'package:five_jars_ultra/features/transactions/data/transactions_client.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/latest_transactions_cubit.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
@@ -66,6 +68,11 @@ Future<void> init() async {
   serviceLocator.registerFactory(
     () => LatestTransactionsCubit(serviceLocator(), serviceLocator()),
   );
+
+  serviceLocator.registerFactory(
+    () => ChangeNicknameCubit(serviceLocator(), serviceLocator()),
+  );
+  serviceLocator.registerFactory(() => ChangePasswordCubit(serviceLocator()));
 
   // Router configuration
   assert(serviceLocator.isRegistered<AuthSessionBloc>());

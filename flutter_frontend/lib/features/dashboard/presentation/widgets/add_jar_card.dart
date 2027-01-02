@@ -39,14 +39,17 @@ class AddJarCard extends StatelessWidget {
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
 
-    final left = jars.fold(Decimal.one, (left, jar) => left - jar.coefficient);
-    final isFull = left <= Decimal.zero;
+    final coefLeft = jars.fold(
+      Decimal.one,
+      (left, jar) => left - jar.coefficient,
+    );
+    final isFull = coefLeft <= Decimal.zero;
 
     final (title, details) = isFull
         ? ('All income is assigned', 'To add a jar, lower the share of another')
         : (
             jars.isEmpty ? 'Add your first jar' : 'Add a jar',
-            '${left * Decimal.fromInt(100)}% of income left',
+            '${coefLeft * Decimal.fromInt(100)}% of income left',
           );
     final radius = BorderRadius.circular(16);
 

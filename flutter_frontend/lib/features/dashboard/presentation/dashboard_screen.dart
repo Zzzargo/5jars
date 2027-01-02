@@ -89,6 +89,12 @@ class DashboardScreen extends StatelessWidget {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _buildMobileGreeting(context),
+            ),
+          ),
+          const SliverToBoxAdapter(
+            child: Padding(
               padding: EdgeInsets.all(16.0),
               child: TotalBalanceView(),
             ),
@@ -106,13 +112,34 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    final state = context.watch<AuthSessionBloc>().state;
-    final String? nickname = switch (state) {
+  String _watchNickname(BuildContext context) {
+    return switch (context.watch<AuthSessionBloc>().state) {
       AuthSessionAuthenticated(:final user) => user.nickname,
-      _ => null,
+      _ => 'Unknown User',
     };
+  }
 
+  /// The welcome message on phones, smaller to leave room for the jars
+  Widget _buildMobileGreeting(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    return Text.rich(
+      TextSpan(
+        text: 'Welcome back, ',
+        children: [
+          TextSpan(
+            text: _watchNickname(context),
+            style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+      style: theme.textTheme.bodyLarge?.copyWith(color: cs.onSurfaceVariant),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    final nickname = _watchNickname(context);
     final cs = Theme.of(context).colorScheme;
 
     return SliverToBoxAdapter(
@@ -126,7 +153,7 @@ class DashboardScreen extends StatelessWidget {
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16),
             ),
             Text(
-              nickname ?? 'Unknown User',
+              nickname,
               style: TextStyle(
                 color: cs.onSurface,
                 fontFamily: AppTextStyles.titleFont,

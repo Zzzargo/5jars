@@ -10,4 +10,10 @@ final class UserLoggedIn extends AuthSessionEvent {
   UserLoggedIn(this.user);
 }
 
+// Triggered when the logged in user changes their own data
+final class UserUpdated extends AuthSessionEvent {
+  final UserModel user;
+  UserUpdated(this.user);
+}
+
 final class UserLoggedOut extends AuthSessionEvent {}

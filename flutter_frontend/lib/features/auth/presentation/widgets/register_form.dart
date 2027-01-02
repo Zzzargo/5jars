@@ -7,6 +7,7 @@ import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_
 import 'package:five_jars_ultra/features/auth/presentation/manager/session/auth_session_event.dart';
 import 'package:five_jars_ultra/features/auth/presentation/widgets/auth_form_buttons.dart';
 import 'package:five_jars_ultra/shared/app_text_styles.dart';
+import 'package:five_jars_ultra/shared/widgets/password_field.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -25,9 +26,6 @@ class _RegisterFormState extends State<RegisterForm> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
-
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -188,33 +186,11 @@ class _RegisterFormState extends State<RegisterForm> {
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 20),
-                  TextFormField(
+                  PasswordField(
                     style: TextStyle(color: cs.onSurfaceVariant),
                     controller: _passwordController,
                     enabled: !isLoading,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: ExcludeFocus(
-                        child: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                        ),
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    obscureText: _obscurePassword,
-                    obscuringCharacter: '•',
+                    labelText: 'Password',
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your password';
@@ -230,34 +206,11 @@ class _RegisterFormState extends State<RegisterForm> {
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 20),
-                  TextFormField(
+                  PasswordField(
                     style: TextStyle(color: cs.onSurfaceVariant),
                     controller: _confirmPasswordController,
                     enabled: !isLoading,
-                    decoration: InputDecoration(
-                      labelText: 'Confirm Password',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: ExcludeFocus(
-                        child: IconButton(
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirmPassword =
-                                  !_obscureConfirmPassword;
-                            });
-                          },
-                        ),
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    obscureText: _obscureConfirmPassword,
-                    obscuringCharacter: '•',
+                    labelText: 'Confirm Password',
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Please enter your password again for confirmation';

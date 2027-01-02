@@ -45,9 +45,25 @@ class AuthClient {
     );
   }
 
+  /// The backend logs the user out everywhere, so the token that it returns
+  /// must replace the one in the storage
+  Future<Resource<({String token, UserModel user})>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return _handleAuthRequest(
+      () => _apiClient.put('/users/me/password', {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      }),
+      unauthorizedMessage: 'Session expired. Please log in again.',
+    );
+  }
+
   Future<Resource<({String token, UserModel user})>> _handleAuthRequest(
-    Future<Response> Function() requestMethod,
-  ) async {
+    Future<Response> Function() requestMethod, {
+    String unauthorizedMessage = 'Invalid username or password.',
+  }) async {
     try {
       final response = await requestMethod();
       // Map JSON to Model
@@ -66,9 +82,7 @@ class AuthClient {
       return switch (e.statusCode) {
         // The backend explains what is wrong with the input or already taken
         HttpStatus.badRequest => ResourceError(e.message),
-        HttpStatus.unauthorized => const ResourceError(
-          "Invalid username or password.",
-        ),
+        HttpStatus.unauthorized => ResourceError(unauthorizedMessage),
         HttpStatus.forbidden => const ResourceError("Nonono. Bad cat!"),
         HttpStatus.conflict => ResourceError(e.message),
         HttpStatus.internalServerError => const ResourceError("Server error."),

@@ -14,6 +14,8 @@ import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_blo
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_event.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/manager/jars_state.dart';
 import 'package:five_jars_ultra/features/dashboard/presentation/widgets/dashboard_sidebar.dart';
+import 'package:five_jars_ultra/features/settings/presentation/manager/change_nickname_cubit.dart';
+import 'package:five_jars_ultra/features/settings/presentation/manager/change_password_cubit.dart';
 import 'package:five_jars_ultra/features/settings/presentation/settings_screen.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/latest_transactions_cubit.dart';
 import 'package:five_jars_ultra/features/transactions/presentation/manager/transactions_bloc.dart';
@@ -158,7 +160,17 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: AppRoutes.settings,
-                builder: (context, state) => const SettingsScreen(),
+                builder: (context, state) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider(
+                      create: (_) => serviceLocator<ChangeNicknameCubit>(),
+                    ),
+                    BlocProvider(
+                      create: (_) => serviceLocator<ChangePasswordCubit>(),
+                    ),
+                  ],
+                  child: const SettingsScreen(),
+                ),
               ),
             ],
           ),
